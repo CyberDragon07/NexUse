@@ -422,6 +422,32 @@
     chat.scrollTop = chat.scrollHeight;
   }
 
+  /* ------------------------------------------------- sign in artwork ---- */
+  /* The panel beside the sign in and create account forms shows one
+     illustration at a time and moves on to the next every five seconds. The
+     first one is already marked active in the markup, so the panel still
+     shows something if this never runs. */
+  function initAuthArt() {
+    var panel = document.querySelector('.auth-art');
+    if (!panel) return;
+
+    var slides = panel.querySelectorAll('.auth-art-slide');
+    var dots   = panel.querySelectorAll('.auth-art-dots span');
+    if (slides.length < 2) return;
+
+    var shown = 0;
+
+    setInterval(function () {
+      slides[shown].classList.remove('is-active');
+      if (dots[shown]) dots[shown].classList.remove('is-active');
+
+      shown = (shown + 1) % slides.length;
+
+      slides[shown].classList.add('is-active');
+      if (dots[shown]) dots[shown].classList.add('is-active');
+    }, 5000);
+  }
+
   /* --------------------------------------------------------- start ------ */
   document.addEventListener('DOMContentLoaded', function () {
     initChatScroll();
@@ -437,5 +463,6 @@
     initListingTypeFields();
     initDateRange();
     initAutoSubmit();
+    initAuthArt();
   });
 })();

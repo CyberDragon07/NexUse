@@ -2057,3 +2057,124 @@ a.notif-toggle:hover { text-decoration: none; }
   text-transform: uppercase;
   color: var(--muted);
 }
+
+
+/* ==========================================================================
+   22. Sign in and create account — form beside a rotating illustration
+   ========================================================================== */
+
+/* The form keeps a readable measure of its own, so these two pages use a wider
+   container than the other form pages and give the rest to the artwork. Neither
+   page has a footer, so the whole block is centred in what is left of the window
+   below the header. */
+.container-auth {
+  max-width: 1160px;
+  min-height: calc(100vh - var(--header-h) - 92px);   /* 92px = .page padding */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* One column until there is room for the artwork. minmax(0, 1fr) rather than
+   the default auto track, so a narrow screen cannot be pushed wider by the
+   form's natural width. */
+.auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* width, rather than an auto margin: an auto margin on a grid item turns off
+   the stretch and leaves the card only as wide as its text. */
+.auth-form {
+  width: 100%;
+  max-width: 460px;
+  justify-self: center;
+}
+
+@media (min-width: 900px) {
+  .auth-split { align-items: center; gap: 56px; }
+
+  /* Sign in: the form sits on the left. */
+  .auth-form-left  { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); }
+
+  /* Create account: the form sits on the right. The form is written first in
+     the markup either way, so a narrow screen shows it first and the keyboard
+     reaches it before the decoration. */
+  .auth-form-right { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+  .auth-form-right .auth-form { order: 2; }
+  .auth-form-right .auth-art  { order: 1; }
+}
+
+.auth-art { display: none; }
+@media (min-width: 900px) {
+  .auth-art { display: block; }
+}
+
+/* No panel around the artwork — the illustrations sit on the page background.
+   The height is still fixed because the slides are stacked on top of each other,
+   and it keeps the layout from jumping as they change. */
+.auth-art-stage {
+  position: relative;
+  height: 540px;
+}
+
+.auth-art-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  opacity: 0;
+  transition: opacity .7s ease;
+}
+.auth-art-slide.is-active { opacity: 1; }
+
+.auth-art-slide img {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: 420px;
+  object-fit: contain;
+}
+
+.auth-art-slide figcaption { text-align: center; }
+.auth-art-slide figcaption strong {
+  display: block;
+  font-size: 17px;
+  color: var(--ink);
+}
+.auth-art-slide figcaption span {
+  display: block;
+  margin-top: 5px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.auth-art-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 16px;
+}
+.auth-art-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  transition: width .3s ease, background .3s ease;
+}
+.auth-art-dots span.is-active {
+  width: 20px;
+  border-radius: 4px;
+  background: var(--blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-art-slide,
+  .auth-art-dots span { transition: none; }
+}
+

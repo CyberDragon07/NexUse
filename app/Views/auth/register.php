@@ -6,8 +6,13 @@
  *
  * @var array<string, string> $errors
  */
+
+use App\Core\View;
 ?>
 
+<div class="auth-split auth-form-right">
+
+<div class="auth-form">
 <div class="card">
   <div class="card-head"><h1 style="font-size:21px;margin:0;">Create your account</h1></div>
 
@@ -90,4 +95,9 @@
   <p class="center small muted mt-2 mb-0">
     Already have an account? <a href="<?= url('/login') ?>">Sign in</a>
   </p>
+</div>
+</div>
+
+<?php View::partial('partials.auth_art'); ?>
+
 </div>

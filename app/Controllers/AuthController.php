@@ -29,7 +29,7 @@ class AuthController extends Controller
         if (!Request::isPost()) {
             $this->view('auth.register', [
                 'pageTitle'  => 'Create account',
-                'formWidth'  => true,
+                'authWide'   => true,
                 'hideFooter' => true,
                 'errors'    => Session::takeErrors(),
             ]);
@@ -111,7 +111,7 @@ class AuthController extends Controller
         if (!Request::isPost()) {
             $this->view('auth.login', [
                 'pageTitle'  => 'Sign in',
-                'formWidth'  => true,
+                'authWide'   => true,
                 'hideFooter' => true,
                 'errors'    => Session::takeErrors(),
             ]);

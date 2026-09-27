@@ -10,6 +10,7 @@
  * @var string|null $navActive
  * @var bool|null   $narrow
  * @var bool|null   $formWidth
+ * @var bool|null   $authWide  Sign in and create account: room for the artwork
  * @var bool|null   $hideFooter Sign in and create account drop the footer entirely
  */
 
@@ -28,6 +29,7 @@ $unreadMsg = $user !== null ? Conversation::unreadTotalFor((int) $user['user_id'
 $containerClass = 'container';
 if (!empty($narrow))    { $containerClass .= ' container-narrow'; }
 if (!empty($formWidth)) { $containerClass .= ' container-form'; }
+if (!empty($authWide))  { $containerClass .= ' container-auth'; }
 ?>
 <!DOCTYPE html>
 <html lang="en">
