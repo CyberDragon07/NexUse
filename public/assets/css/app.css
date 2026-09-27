@@ -634,12 +634,19 @@ textarea.has-error { border-color: var(--red); }
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: box-shadow .14s ease, border-color .14s ease;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
+/* The card lifts, and the photo grows a little inside its frame — the frame
+   clips it, so nothing around the card moves. */
 .listing-card:hover {
-  box-shadow: var(--shadow);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
   border-color: var(--border-strong);
 }
+.listing-thumb a { display: block; height: 100%; }
+.listing-thumb img { transition: transform .35s ease; }
+.listing-card:hover .listing-thumb img { transform: scale(1.06); }
+.listing-card:hover .listing-body h3 a { color: var(--blue); }
 
 .listing-thumb {
   position: relative;
@@ -1659,8 +1666,15 @@ td .sub { display: block; font-size: 12.5px; color: var(--muted); }
 .hero-search select             { flex: 0 0 150px; width: auto; }
 .hero-search .btn               { flex: 0 0 auto; }
 
-.hero-suggest { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
-.hero-suggest a { color: var(--blue); }
+.hero-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.hero-suggest .chip { background: var(--surface); font-size: 13px; padding: 5px 13px; }
+.hero-suggest .chip:hover { background: var(--blue-soft); }
 
 /* ------------------------------------------------------ filter chips ---- */
 .filter-chips {

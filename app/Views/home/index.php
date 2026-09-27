@@ -41,13 +41,13 @@ $sectionMeta = [
     <button type="submit" class="btn">Search</button>
   </form>
 
-  <p class="hero-suggest">
-    Popular searches:
-    <a href="<?= url('/browse?q=laptop') ?>">laptop</a> ·
-    <a href="<?= url('/browse?q=bicycle') ?>">bicycle</a> ·
-    <a href="<?= url('/browse?q=textbooks') ?>">textbooks</a> ·
-    <a href="<?= url('/browse?type=donate') ?>">free donations</a>
-  </p>
+  <div class="hero-suggest">
+    <span class="chips-label">Popular searches</span>
+    <a class="chip" href="<?= url('/browse?q=laptop') ?>">laptop</a>
+    <a class="chip" href="<?= url('/browse?q=bicycle') ?>">bicycle</a>
+    <a class="chip" href="<?= url('/browse?q=textbooks') ?>">textbooks</a>
+    <a class="chip" href="<?= url('/browse?type=donate') ?>">free donations</a>
+  </div>
 
   <div class="btn-row">
     <a class="btn btn-lg" href="<?= url('/browse') ?>">Browse items</a>
