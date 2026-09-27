@@ -120,6 +120,19 @@
   /* ------------------------------------------------- password reveal ---- */
   /* Every password box gets a Show/Hide button. Built in JavaScript on purpose:
      if scripting is off there is no dead control left sitting in the form. */
+  /* An open eye while the password is hidden, a crossed-out one while it shows.
+     The button carries an aria-label, so the icon is decoration to a reader. */
+  var EYE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor"' +
+            ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M1.5 8S3.9 3.6 8 3.6 14.5 8 14.5 8 12.1 12.4 8 12.4 1.5 8 1.5 8z"/>' +
+            '<circle cx="8" cy="8" r="2.1"/></svg>';
+
+  var EYE_OFF = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor"' +
+                ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M6.3 3.9A6.7 6.7 0 0 1 8 3.6C12.1 3.6 14.5 8 14.5 8a12 12 0 0 1-2.2 2.7"/>' +
+                '<path d="M4.2 4.9A12 12 0 0 0 1.5 8S3.9 12.4 8 12.4c1 0 1.9-.2 2.6-.6"/>' +
+                '<path d="M2.6 2.6l10.8 10.8"/></svg>';
+
   function initPasswordToggles() {
     document.querySelectorAll('input[type="password"]').forEach(function (input) {
       if (input.closest('.password-field')) return;      /* already wrapped */
@@ -132,7 +145,7 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'password-toggle';
-      button.textContent = 'Show';
+      button.innerHTML = EYE;
       button.setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-label', 'Show password');
       /* Tabbing through a form should reach the next field, not this button. */
@@ -142,7 +155,7 @@
         var hidden = input.type === 'password';
 
         input.type = hidden ? 'text' : 'password';
-        button.textContent = hidden ? 'Hide' : 'Show';
+        button.innerHTML = hidden ? EYE_OFF : EYE;
         button.setAttribute('aria-pressed', hidden ? 'true' : 'false');
         button.setAttribute('aria-label', (hidden ? 'Hide' : 'Show') + ' password');
 

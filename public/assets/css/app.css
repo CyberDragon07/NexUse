@@ -1623,24 +1623,28 @@ td .sub { display: block; font-size: 12.5px; color: var(--muted); }
 /* ------------------------------------------------- password reveal ------ */
 .password-field { position: relative; display: block; }
 
-.password-field input { padding-right: 62px; }
+.password-field input { padding-right: 42px; }
 
+/* An eye, not the word "Show": a 32px square target sitting inside the field. */
 .password-toggle {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 6px;
   transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 0;
   background: none;
-  padding: 4px 6px;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--blue);
+  color: var(--muted);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 50%;
 }
-.password-toggle:hover { background: var(--surface-2); }
+.password-toggle svg { width: 17px; height: 17px; }
+.password-toggle:hover { background: var(--surface-2); color: var(--ink-2); }
 
 /* ------------------------------------------------------ hero search ----- */
 .hero-search {

@@ -16,10 +16,6 @@ use App\Core\View;
 <div class="card">
   <div class="card-head"><h1 style="font-size:21px;margin:0;">Create your account</h1></div>
 
-  <p class="muted small mb-2">
-    One account covers everything — selling, renting, borrowing and donating.
-  </p>
-
   <?php if (isset($errors['form'])): ?>
     <div class="alert alert-error"><span><?= e($errors['form']) ?></span></div>
   <?php endif; ?>
