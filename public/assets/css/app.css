@@ -56,6 +56,7 @@
 
   --radius:        8px;
   --radius-sm:     5px;
+  --radius-field:  10px;        /* text fields, buttons and the controls that read as buttons */
   --radius-lg:     12px;
 
   --shadow-sm:     0 1px 2px rgba(20, 26, 34, .06);
@@ -356,7 +357,7 @@ code { font-family: var(--mono); font-size: .9em; }
   gap: 7px;
   padding: 9px 16px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-field);
   background: var(--blue);
   color: #fff;
   font: inherit;
@@ -437,7 +438,7 @@ textarea {
   width: 100%;
   padding: 9px 11px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-field);
   background: var(--surface);
   font: inherit;
   font-size: 14.5px;
@@ -1212,7 +1213,7 @@ td .sub { display: block; font-size: 12.5px; color: var(--muted); }
   min-width: 34px;
   padding: 6px 10px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-field);
   background: var(--surface);
   color: var(--ink-2);
   font-size: 14px;
@@ -1751,7 +1752,7 @@ td .sub { display: block; font-size: 12.5px; color: var(--muted); }
   height: 36px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-field);
   background: var(--surface);
   cursor: pointer;
   color: var(--ink-2);
