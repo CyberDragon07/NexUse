@@ -66,7 +66,15 @@
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 
-  --header-h: 62px;
+  --header-h: 86px;             /* the floating bar: 58px pill inside 14px of air */
+
+  /* The header bar carries its own small palette, so its colour is one edit. */
+  --nav-bar:      #FFFFFF;
+  --nav-ink:      var(--ink);
+  --nav-ink-dim:  var(--muted);
+  --nav-line:     var(--border-strong);
+  --nav-blue:     var(--blue);
+  --nav-green:    var(--green);
 }
 
 /* -------------------------------------------------- 2. Reset and base -- */
@@ -234,23 +242,41 @@ code { font-family: var(--mono); font-size: .9em; }
   margin-right: auto;
 }
 
+/* The underline is a pseudo-element scaled on the X axis rather than a width
+   animation: transform is composited, so it stays smooth, and scaling from the
+   default centre origin makes it grow out from the middle of the word. */
 .main-nav a {
-  padding: 7px 11px;
-  border-radius: var(--radius-sm);
+  position: relative;
+  padding: 7px 11px 9px;
   color: var(--ink-2);
   font-size: 14.5px;
   font-weight: 500;
   white-space: nowrap;
+  transition: color .18s ease;
+}
+.main-nav a::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  right: 11px;              /* the line spans the word, not the padding */
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--blue);
+  transform: scaleX(0);
+  transition: transform .18s ease;
 }
 .main-nav a:hover {
-  background: var(--surface-2);
   color: var(--ink);
   text-decoration: none;
 }
+.main-nav a:hover::after { transform: scaleX(1); }
+
 .main-nav a.active {
   color: var(--blue);
-  background: var(--blue-soft);
+  font-weight: 600;
 }
+.main-nav a.active::after { transform: scaleX(1); }
 
 .header-actions {
   display: flex;
@@ -1264,6 +1290,13 @@ td .sub { display: block; font-size: 12.5px; color: var(--muted); }
   .main-nav.open { display: flex; }
   .main-nav a { padding: 11px 13px; font-size: 15px; }
 
+  /* In the dropdown the links are full-width rows, where a 2px rule under each
+     one reads as a divider rather than as the current page. The highlight comes
+     back instead. */
+  .main-nav a::after { content: none; }
+  .main-nav a:hover { background: var(--surface-2); border-radius: var(--radius-sm); }
+  .main-nav a.active { background: var(--blue-soft); border-radius: var(--radius-sm); }
+
   .nav-toggle { display: inline-flex !important; }
 
   .hero { padding: 28px 22px; }
@@ -2215,3 +2248,125 @@ a.notif-toggle:hover { text-decoration: none; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235C6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 14.1s4.5-4.1 4.5-7.4a4.5 4.5 0 0 0-9 0C3.5 10 8 14.1 8 14.1z'/%3E%3Ccircle cx='8' cy='6.6' r='1.7'/%3E%3C/svg%3E");
 }
 
+
+/* ==========================================================================
+   24. The header as a floating bar
+   ========================================================================== */
+
+/* The header is no longer a full-width strip with a rule under it: it is a
+   white pill floating on the page with air around it, the mark in a filled
+   circle on the left, the links centred, and the actions as pills on the right.
+   The strip behind the pill is painted in the page colour so content scrolling
+   underneath does not show through the gap. */
+.site-header {
+  height: var(--header-h);
+  padding: 14px 0;
+  background: var(--ground);
+  border-bottom: 0;
+}
+
+.site-header .container {
+  width: auto;                 /* .container is full width; the bar keeps a margin */
+  margin: 0 24px;
+  height: 58px;
+  padding: 0 10px 0 11px;
+  gap: 18px;
+  border-radius: 999px;
+  background: var(--nav-bar);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px -22px rgba(20, 26, 34, .65);
+}
+
+/* -------------------------------------------------------------- brand --- */
+/* The bar carries the mark itself — blue cart, green heart — the same logo the
+   home page and the footer use, at the size the bar can take. */
+.site-header .brand-mark { width: 30px; height: 30px; }
+
+.site-header .brand { color: var(--nav-ink); gap: 10px; }
+.site-header .brand .nex { color: var(--nav-blue); }
+.site-header .brand .use { color: var(--nav-green); }
+
+/* --------------------------------------------------------------- links -- */
+/* Centred between the brand and the actions, rather than pushed left. */
+.site-header .main-nav {
+  margin: 0 auto;
+  gap: 6px;
+}
+.site-header .main-nav a { color: var(--nav-ink-dim); }
+.site-header .main-nav a:hover { color: var(--nav-ink); background: none; }
+.site-header .main-nav a::after { background: var(--nav-ink); }
+.site-header .main-nav a.active {
+  color: var(--nav-ink);
+  background: none;
+}
+.site-header .main-nav a.active::after { background: var(--nav-blue); }
+
+/* ------------------------------------------------------------- actions -- */
+/* On a white bar the buttons keep their ordinary colours from section 5 — they
+   only take the bar's fully rounded shape. */
+.site-header .btn,
+.site-header .notif-toggle,
+.site-header .account-toggle,
+.site-header .nav-toggle { border-radius: 999px; }
+
+.site-header .btn-secondary { border-color: var(--border-strong); }
+
+/* -------------------------------------------------- narrow: the menu ---- */
+/* A signed-in member carries seven links and three controls, which stops fitting
+   on the bar well before a phone width. The menu button therefore takes over at
+   1024px rather than at 720px, and the links move into a panel that matches the
+   bar. */
+@media (max-width: 1024px) {
+  .site-header .main-nav {
+    position: fixed;
+    inset: calc(var(--header-h) - 4px) 24px auto 24px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--nav-bar);
+    box-shadow: var(--shadow-lg);
+    display: none;
+  }
+  .site-header .main-nav.open { display: flex; }
+  .site-header .main-nav a { padding: 11px 13px; font-size: 15px; }
+
+  /* Full-width rows: a 2px rule under each one would read as a divider rather
+     than as the current page, so the highlight comes back instead. */
+  .site-header .main-nav a::after { content: none; }
+  .site-header .main-nav a:hover { background: var(--surface-2); border-radius: 10px; }
+  .site-header .main-nav a.active {
+    color: var(--blue);
+    background: var(--blue-soft);
+    border-radius: 10px;
+  }
+
+  /* The links no longer sit in the flow, so the menu button and the actions
+     take over the job of holding the right-hand end of the bar. */
+  .site-header .nav-toggle { display: inline-flex !important; margin-left: auto; }
+
+  /* Posting is reached from My listings; the bar keeps the controls that have
+     nowhere else to go. */
+  .site-header .hide-sm { display: none !important; }
+}
+
+/* ---------------------------------------------------------- phone bar --- */
+@media (max-width: 720px) {
+  .site-header { padding: 10px 0; }
+  .site-header .container { margin: 0 16px; height: 52px; gap: 10px; padding: 0 8px 0 9px; }
+
+  .site-header .brand-mark { width: 26px; height: 26px; }
+
+  .site-header .main-nav { inset: calc(var(--header-h) - 4px) 16px auto 16px; }
+}
+
+/* Under about 520px the wordmark is what has to give: the circle carries the
+   brand on its own, as it does on the mock-up, and both buttons stay whole. */
+@media (max-width: 520px) {
+  .site-header .container { gap: 8px; }
+  .site-header .brand > span:last-child { display: none; }
+  .site-header .btn { padding: 7px 12px; font-size: 13.5px; }
+}
