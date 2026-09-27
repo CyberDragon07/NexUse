@@ -117,10 +117,9 @@ if (!empty($authWide))  { $containerClass .= ' container-auth'; }
             <?php endif; ?>
             <div class="menu-sep"></div>
             <a href="<?= url('/profile/edit') ?>">Edit profile</a>
-            <form method="post" action="<?= url('/logout') ?>">
-              <?= csrf_field() ?>
-              <button type="submit">Sign out</button>
-            </form>
+            <?php /* A link to #signout, so the confirmation opens without JavaScript
+                     too — the dialog holds the form. See the partial. */ ?>
+            <a href="#signout" data-modal-open="signout">Sign out</a>
           </div>
         </div>
 
@@ -257,6 +256,7 @@ if (!empty($authWide))  { $containerClass .= ' container-auth'; }
 
 <?php if ($user !== null): ?>
   <?php View::partial('partials.notif_modal', ['recent' => $recent, 'unread' => $unread]); ?>
+  <?php View::partial('partials.signout_modal'); ?>
 <?php endif; ?>
 
 <?php Session::forgetOld(); ?>
