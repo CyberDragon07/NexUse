@@ -585,31 +585,41 @@ This is Post/Redirect/Get applied to validation, so a refresh never re-submits.
 
 ## 9. Front-end techniques
 
-### 9.1 CSS — `public/assets/css/app.css` (about 2,060 lines, 21 sections)
+### 9.1 CSS — `public/assets/css/app.css` (about 2,380 lines, 24 sections)
 
-- A **design system** built on CSS custom properties (tokens) such as `--blue`, `--green`
-  and `--radius`, taken from the NexUse logo colours: blue `#2563C9`, green `#12945A`.
+- A **design system** built on CSS custom properties (tokens) such as `--blue`, `--green`,
+  `--radius` and `--radius-field`, taken from the NexUse logo colours: blue `#2563C9`,
+  green `#12945A`. Corner rounding is a token rather than a literal, so "make the fields
+  rounder" is one line, not a search and replace.
 - Reusable components: buttons, cards, tables, badges, alerts, empty states, dialogs.
 - **Responsive layout** with CSS Grid and Flexbox and breakpoints at 960px, 720px and 620px.
   Every page was measured at 390px (phone) and 1,894px wide with no sideways scrolling.
 - **Pinned browse filters** with `position: sticky`, active only above 960px.
+- The **navigation underline** is a pseudo-element animated with `transform: scaleX()`
+  rather than `width`, so it is composited and never re-lays out the header.
+- **Icons inside form fields** (and the select arrow) are inline SVGs used as CSS
+  background images — no icon font, no sprite sheet and no extra request.
+- The **header** is a floating pill with its own small palette (`--nav-bar`, `--nav-ink`,
+  `--nav-blue`), so its colour scheme is one edit; its height lives in `--header-h`, which
+  the sticky filters, the notification panel and the page minimum height measure from.
 - No CSS framework and no CDN.
 
-### 9.2 JavaScript — `public/assets/js/app.js` (about 440 lines, no libraries)
+### 9.2 JavaScript — `public/assets/js/app.js` (about 470 lines, no libraries)
 
 The rule is **progressive enhancement**: every feature works without JavaScript, and
 scripts only improve it.
 
 | Function | What it adds |
 |---|---|
-| `initModals()` | Donation and notification dialogs: Escape to close, focus kept inside the dialog, focus returned to the button afterwards, page scroll locked. **Without JavaScript** they still open, through a `#id` link and the CSS `:target` selector |
+| `initModals()` | Donation, notification and sign out dialogs: Escape to close, focus kept inside the dialog, focus returned to the button afterwards, page scroll locked. **Without JavaScript** they still open, through a `#id` link and the CSS `:target` selector |
 | `initCopyButtons()` | Copy buttons for the bank details, using the Clipboard API with an older fallback |
-| `initPasswordToggles()` | A "show password" button on password fields |
+| `initPasswordToggles()` | An eye button on password fields — open while hidden, crossed out while shown, with an `aria-label` that says which |
 | `initImagePreview()`, `initAvatarPreview()` | Preview photos before uploading |
 | `initListingTypeFields()` | Show the price field only for sell and rent |
 | `initDateRange()` | Stop the return date from being set before the start date |
 | `initConfirms()` | "Are you sure?" before a delete (`data-confirm`) |
 | `initDropdowns()`, `initNavToggle()` | Account menu and mobile navigation |
+| `initAuthArt()` | Rotates the illustration beside the sign in and create account forms every five seconds. **Without JavaScript** the first illustration simply stays on screen |
 | `initAutoSubmit()`, `initGallery()`, `initChatScroll()` | Filters apply on change; photo gallery; chat opens at the newest message |
 
 The script is loaded with `defer` and wrapped in an IIFE, so it adds nothing to the global
