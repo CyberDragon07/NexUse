@@ -27,7 +27,7 @@ use App\Core\View;
   <form method="post" action="<?= url('/register') ?>" novalidate>
     <?= csrf_field() ?>
 
-    <div class="form-group">
+    <div class="form-group field-icon icon-name">
       <label for="name">Full name</label>
       <input type="text" id="name" name="name" value="<?= e(old('name')) ?>"
              class="<?= isset($errors['name']) ? 'has-error' : '' ?>"
@@ -37,7 +37,7 @@ use App\Core\View;
       <?php endif; ?>
     </div>
 
-    <div class="form-group">
+    <div class="form-group field-icon icon-mail">
       <label for="email">Email address</label>
       <input type="email" id="email" name="email" value="<?= e(old('email')) ?>"
              class="<?= isset($errors['email']) ? 'has-error' : '' ?>"
@@ -48,7 +48,7 @@ use App\Core\View;
     </div>
 
     <div class="form-row">
-      <div class="form-group">
+      <div class="form-group field-icon icon-phone">
         <label for="phone">Phone <span class="optional">(optional)</span></label>
         <input type="tel" id="phone" name="phone" value="<?= e(old('phone')) ?>"
                class="<?= isset($errors['phone']) ? 'has-error' : '' ?>"
@@ -58,14 +58,14 @@ use App\Core\View;
         <?php endif; ?>
       </div>
 
-      <div class="form-group">
+      <div class="form-group field-icon icon-city">
         <label for="city">City <span class="optional">(optional)</span></label>
         <input type="text" id="city" name="city" value="<?= e(old('city')) ?>"
                autocomplete="address-level2" placeholder="Colombo">
       </div>
     </div>
 
-    <div class="form-group">
+    <div class="form-group field-icon icon-lock">
       <label for="password">Password</label>
       <input type="password" id="password" name="password"
              class="<?= isset($errors['password']) ? 'has-error' : '' ?>"
@@ -77,7 +77,7 @@ use App\Core\View;
       <?php endif; ?>
     </div>
 
-    <div class="form-group">
+    <div class="form-group field-icon icon-lock">
       <label for="password_confirm">Confirm password</label>
       <input type="password" id="password_confirm" name="password_confirm"
              class="<?= isset($errors['password_confirm']) ? 'has-error' : '' ?>"

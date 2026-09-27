@@ -2179,3 +2179,39 @@ a.notif-toggle:hover { text-decoration: none; }
   .auth-art-dots span { transition: none; }
 }
 
+
+/* ==========================================================================
+   23. Icons inside form fields
+   ========================================================================== */
+
+/* The same technique as the select arrow in section 6: the icon is an inline
+   SVG used as a background image, so it costs no extra request, needs no extra
+   markup, and cannot be mistaken for content by a screen reader — the label
+   already says what the field is. */
+.field-icon input {
+  padding-left: 36px;
+  background-repeat: no-repeat;
+  background-position: 12px center;
+  background-size: 16px 16px;
+}
+
+.icon-name input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235C6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='5.4' r='2.6'/%3E%3Cpath d='M2.9 13.4c0-2.6 2.3-4.2 5.1-4.2s5.1 1.6 5.1 4.2'/%3E%3C/svg%3E");
+}
+
+.icon-mail input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235C6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.9' y='3.4' width='12.2' height='9.2' rx='1.6'/%3E%3Cpath d='M2.5 4.5 8 8.6l5.5-4.1'/%3E%3C/svg%3E");
+}
+
+.icon-lock input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235C6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.3' y='7' width='9.4' height='6.6' rx='1.5'/%3E%3Cpath d='M5.5 7V5.4a2.5 2.5 0 0 1 5 0V7'/%3E%3C/svg%3E");
+}
+
+.icon-phone input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235C6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.6' y='1.9' width='6.8' height='12.2' rx='1.7'/%3E%3Cpath d='M7 12.3h2'/%3E%3C/svg%3E");
+}
+
+.icon-city input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235C6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 14.1s4.5-4.1 4.5-7.4a4.5 4.5 0 0 0-9 0C3.5 10 8 14.1 8 14.1z'/%3E%3Ccircle cx='8' cy='6.6' r='1.7'/%3E%3C/svg%3E");
+}
+

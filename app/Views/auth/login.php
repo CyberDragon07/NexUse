@@ -23,13 +23,13 @@ use App\Core\View;
   <form method="post" action="<?= url('/login') ?>" novalidate>
     <?= csrf_field() ?>
 
-    <div class="form-group">
+    <div class="form-group field-icon icon-mail">
       <label for="email">Email address</label>
       <input type="email" id="email" name="email" value="<?= e(old('email')) ?>"
              autocomplete="email" required autofocus>
     </div>
 
-    <div class="form-group">
+    <div class="form-group field-icon icon-lock">
       <label for="password">Password</label>
       <input type="password" id="password" name="password" autocomplete="current-password" required>
     </div>
