@@ -14,7 +14,6 @@ use App\Core\View;
 
 <div class="auth-form">
 <div class="card">
-  <div class="card-head"><h1 style="font-size:21px;margin:0;">Create your account</h1></div>
 
   <?php if (isset($errors['form'])): ?>
     <div class="alert alert-error"><span><?= e($errors['form']) ?></span></div>
@@ -48,6 +47,9 @@ use App\Core\View;
         <label for="phone">Phone <span class="optional">(optional)</span></label>
         <input type="tel" id="phone" name="phone" value="<?= e(old('phone')) ?>"
                class="<?= isset($errors['phone']) ? 'has-error' : '' ?>"
+               inputmode="numeric" data-digits maxlength="16"
+               pattern="\+?[0-9]{7,15}"
+               title="Digits only, 7 to 15 of them. A leading + is allowed."
                autocomplete="tel">
         <?php if (isset($errors['phone'])): ?>
           <p class="field-error"><?= e($errors['phone']) ?></p>
@@ -57,7 +59,7 @@ use App\Core\View;
       <div class="form-group field-icon icon-city">
         <label for="city">City <span class="optional">(optional)</span></label>
         <input type="text" id="city" name="city" value="<?= e(old('city')) ?>"
-               autocomplete="address-level2" placeholder="Colombo">
+               autocomplete="address-level2">
       </div>
     </div>
 
@@ -65,11 +67,11 @@ use App\Core\View;
       <label for="password">Password</label>
       <input type="password" id="password" name="password"
              class="<?= isset($errors['password']) ? 'has-error' : '' ?>"
-             autocomplete="new-password" required>
+             minlength="<?= PASSWORD_MIN ?>" autocomplete="new-password" required>
       <?php if (isset($errors['password'])): ?>
         <p class="field-error"><?= e($errors['password']) ?></p>
       <?php else: ?>
-        <p class="field-hint">At least 8 characters.</p>
+        <p class="field-hint">At least <?= PASSWORD_MIN ?> characters.</p>
       <?php endif; ?>
     </div>
 
@@ -77,7 +79,7 @@ use App\Core\View;
       <label for="password_confirm">Confirm password</label>
       <input type="password" id="password_confirm" name="password_confirm"
              class="<?= isset($errors['password_confirm']) ? 'has-error' : '' ?>"
-             autocomplete="new-password" required>
+             minlength="<?= PASSWORD_MIN ?>" autocomplete="new-password" required>
       <?php if (isset($errors['password_confirm'])): ?>
         <p class="field-error"><?= e($errors['password_confirm']) ?></p>
       <?php endif; ?>

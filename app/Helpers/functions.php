@@ -302,6 +302,32 @@ function condition_flag(string $condition): string
 }
 
 /**
+ * Is this a usable phone number?
+ *
+ * Written once here because three forms ask for one — register, edit profile
+ * and the administrator's user form — and a rule kept in three places drifts.
+ *
+ * Digits are what counts. Spaces, hyphens and brackets are how people write a
+ * number down, so they are allowed and then ignored; a single leading + is kept
+ * for international numbers. What is left has to be 7 to 15 digits, which is
+ * the ITU range and covers 0771234567 as well as +94771234567. The previous
+ * rule counted characters rather than digits, so "+++++++" passed it.
+ */
+function valid_phone(string $phone): bool
+{
+    $trimmed = trim($phone);
+    $digits  = preg_replace('/[\s()\-]/', '', $trimmed) ?? '';
+
+    return (bool) preg_match('/^\+?[0-9]{7,15}$/', $digits);
+}
+
+/**
+ * The shortest password the site accepts. One constant, so the check, the
+ * message and the hint under the field can never disagree.
+ */
+const PASSWORD_MIN = 8;
+
+/**
  * Is this listing type one where "new or used" is worth stating up front?
  *
  * Sale listings above all — someone paying money needs to know before they

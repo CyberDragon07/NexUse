@@ -92,8 +92,8 @@ class AdminUserController extends Controller
             $errors['email'] = 'An account already uses that address.';
         }
 
-        if (mb_strlen($password) < 8) {
-            $errors['password'] = 'The password must be at least 8 characters.';
+        if (mb_strlen($password) < PASSWORD_MIN) {
+            $errors['password'] = 'The password must be at least ' . PASSWORD_MIN . ' characters.';
         }
 
         if (!in_array($role, ['member', 'admin'], true)) {
@@ -190,8 +190,8 @@ class AdminUserController extends Controller
             $errors['status'] = 'Choose a valid status.';
         }
 
-        if ($password !== '' && mb_strlen($password) < 8) {
-            $errors['password'] = 'A new password must be at least 8 characters.';
+        if ($password !== '' && mb_strlen($password) < PASSWORD_MIN) {
+            $errors['password'] = 'A new password must be at least ' . PASSWORD_MIN . ' characters.';
         }
 
         // An administrator must not lock themselves out.

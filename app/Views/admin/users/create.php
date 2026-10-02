@@ -48,7 +48,9 @@ use App\Core\View;
     <div class="form-row">
       <div class="form-group">
         <label for="phone">Phone <span class="optional">(optional)</span></label>
-        <input type="tel" id="phone" name="phone" value="<?= e(old('phone')) ?>">
+        <input type="tel" id="phone" name="phone" value="<?= e(old('phone')) ?>"
+               inputmode="numeric" data-digits maxlength="16"
+               pattern="\+?[0-9]{7,15}">
       </div>
       <div class="form-group">
         <label for="city">City <span class="optional">(optional)</span></label>

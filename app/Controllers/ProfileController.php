@@ -177,7 +177,7 @@ class ProfileController extends Controller
         }
 
         if (mb_strlen($new) < 8) {
-            $errors['password'] = 'Your new password must be at least 8 characters.';
+            $errors['password'] = 'Your new password must be at least ' . PASSWORD_MIN . ' characters.';
         } elseif ($new !== $confirm) {
             $errors['password_confirm'] = 'The two passwords do not match.';
         }

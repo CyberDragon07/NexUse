@@ -66,7 +66,9 @@ $field = static fn(string $name): string => (string) old($name, $target[$name] ?
     <div class="form-row">
       <div class="form-group">
         <label for="phone">Phone</label>
-        <input type="tel" id="phone" name="phone" value="<?= e($field('phone')) ?>">
+        <input type="tel" id="phone" name="phone" value="<?= e($field('phone')) ?>"
+               inputmode="numeric" data-digits maxlength="16"
+               pattern="\+?[0-9]{7,15}">
       </div>
       <div class="form-group">
         <label for="city">City</label>

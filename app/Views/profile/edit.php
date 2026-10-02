@@ -66,7 +66,10 @@ $field = static fn(string $name): string => (string) old($name, $user[$name] ?? 
       <div class="form-group">
         <label for="phone">Phone <span class="optional">(optional)</span></label>
         <input type="tel" id="phone" name="phone" value="<?= e($field('phone')) ?>"
-               class="<?= isset($errors['phone']) ? 'has-error' : '' ?>">
+               class="<?= isset($errors['phone']) ? 'has-error' : '' ?>"
+               inputmode="numeric" data-digits maxlength="16"
+               pattern="\+?[0-9]{7,15}"
+               title="Digits only, 7 to 15 of them. A leading + is allowed.">
         <?php if (isset($errors['phone'])): ?>
           <p class="field-error"><?= e($errors['phone']) ?></p>
         <?php endif; ?>

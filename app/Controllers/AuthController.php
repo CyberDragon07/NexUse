@@ -62,14 +62,14 @@ class AuthController extends Controller
             $errors['email'] = 'An account already uses that email address. Sign in instead.';
         }
 
-        if ($phone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $phone)) {
-            $errors['phone'] = 'Enter a valid phone number, or leave it blank.';
+        if ($phone !== '' && !valid_phone($phone)) {
+            $errors['phone'] = 'Enter a phone number in digits, such as 0771234567, or leave it blank.';
         }
 
         if ($password === '') {
             $errors['password'] = 'Choose a password.';
-        } elseif (mb_strlen($password) < 8) {
-            $errors['password'] = 'Your password must be at least 8 characters.';
+        } elseif (mb_strlen($password) < PASSWORD_MIN) {
+            $errors['password'] = 'Your password must be at least ' . PASSWORD_MIN . ' characters.';
         } elseif ($password !== $confirm) {
             $errors['password_confirm'] = 'The two passwords do not match.';
         }
