@@ -252,6 +252,12 @@ CREATE TABLE messages (
   body            VARCHAR(2000) NOT NULL,
   is_read         TINYINT(1) NOT NULL DEFAULT 0,
   created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- A sender may correct a message until the other person has read it, and may
+  -- take one back for a few minutes after sending. Both leave a mark: the
+  -- thread says "edited", and a taken-back message leaves a tombstone rather
+  -- than a hole in the conversation.
+  edited_at       DATETIME DEFAULT NULL,
+  deleted_at      DATETIME DEFAULT NULL,
   PRIMARY KEY (message_id),
   KEY idx_messages_conversation (conversation_id, created_at),
   KEY idx_messages_unread (conversation_id, sender_id, is_read),

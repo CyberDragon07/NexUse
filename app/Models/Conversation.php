@@ -85,9 +85,13 @@ class Conversation extends Model
                     (SELECT m.sender_id FROM messages m
                       WHERE m.conversation_id = c.conversation_id
                       ORDER BY m.created_at DESC LIMIT 1) AS last_sender_id,
+                    (SELECT m.deleted_at FROM messages m
+                      WHERE m.conversation_id = c.conversation_id
+                      ORDER BY m.created_at DESC LIMIT 1) AS last_deleted_at,
                     (SELECT COUNT(*) FROM messages m
                       WHERE m.conversation_id = c.conversation_id
-                        AND m.sender_id <> ? AND m.is_read = 0) AS unread_count
+                        AND m.sender_id <> ? AND m.is_read = 0
+                        AND m.deleted_at IS NULL) AS unread_count
              FROM conversations c
              JOIN listings l ON l.listing_id = c.listing_id
              JOIN users b ON b.user_id = c.buyer_id
@@ -143,7 +147,8 @@ class Conversation extends Model
              JOIN conversations c ON c.conversation_id = m.conversation_id
              WHERE (c.buyer_id = ? OR c.owner_id = ?)
                AND m.sender_id <> ?
-               AND m.is_read = 0',
+               AND m.is_read = 0
+               AND m.deleted_at IS NULL',
             [$userId, $userId, $userId],
             0
         );

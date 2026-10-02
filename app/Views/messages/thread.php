@@ -9,6 +9,7 @@
  * @var int                        $me
  * @var string                     $otherName
  * @var int                        $otherId
+ * @var int|null                   $editing   Message being corrected, from ?edit=
  */
 
 use App\Models\Message;
@@ -77,18 +78,76 @@ $ownerWord = match ($type) {
       $day  = date('Y-m-d', strtotime((string) $m['created_at']));
       ?>
 
-      <?php if ($day !== $lastDay): ?>
-        <div class="chat-day"><span><?= e(short_date((string) $m['created_at'])) ?></span></div>
-        <?php $lastDay = $day; ?>
-      <?php endif; ?>
+      <?php
+      $mid       = (int) $m['message_id'];
+      $withdrawn = $m['deleted_at'] !== null;
+      $editable  = Message::canEdit($m, $me);
+      $removable = Message::canDelete($m, $me);
+      ?>
 
-      <div class="bubble-row <?= $mine ? 'mine' : 'theirs' ?>">
-        <div class="bubble">
-          <p><?= nl2br(e($m['body'])) ?></p>
-          <span class="bubble-meta">
-            <?= e(date('g:ia', strtotime((string) $m['created_at']))) ?>
-            <?php if ($mine && (int) $m['is_read'] === 1): ?> · read<?php endif; ?>
-          </span>
+      <div class="bubble-row <?= $mine ? 'mine' : 'theirs' ?><?= $sameAsPrev ? ' grouped' : '' ?>">
+        <div class="bubble<?= $withdrawn ? ' bubble-gone' : '' ?>">
+
+          <?php if ($withdrawn): ?>
+            <p class="bubble-withdrawn">
+              <?= $mine ? 'You deleted this message.' : 'This message was deleted.' ?>
+            </p>
+
+          <?php elseif ($editing === $mid && $editable): ?>
+            <?php /* The bubble becomes a form in place. */ ?>
+            <form class="bubble-edit" method="post"
+                  action="<?= url('/messages/message/' . $mid . '/edit') ?>">
+              <?= csrf_field() ?>
+              <label class="sr-only" for="edit-<?= $mid ?>">Edit your message</label>
+              <textarea id="edit-<?= $mid ?>" name="body" rows="3"
+                        maxlength="<?= Message::MAX_LENGTH ?>" required><?= e($m['body']) ?></textarea>
+              <div class="bubble-edit-actions">
+                <button type="submit" class="btn btn-sm">Save</button>
+                <a class="btn btn-ghost btn-sm" href="<?= url('/messages/' . $cid) ?>">Cancel</a>
+              </div>
+            </form>
+
+          <?php else: ?>
+            <p><?= nl2br(e($m['body'])) ?></p>
+          <?php endif; ?>
+
+        </div>
+
+        <?php /* The time sits under the bubble rather than inside it, with the
+                 sender's own controls beside it while the rules still allow
+                 them. A <div>, not a <p>: the delete control is a form, and a
+                 form inside a paragraph makes the parser close the paragraph
+                 early — which pushed the button out of its own container. */ ?>
+        <div class="bubble-stamp">
+          <?= e(chat_time((string) $m['created_at'])) ?>
+          <?php if (!$withdrawn && $m['edited_at'] !== null): ?>
+            <span class="bubble-edited">edited</span>
+          <?php endif; ?>
+
+          <?php if ($mine && !$withdrawn): ?>
+            <?php /* One tick sent, two ticks read — the convention everybody
+                     already knows, with the words behind it for a reader. */ ?>
+            <span class="ticks<?= (int) $m['is_read'] === 1 ? ' seen' : '' ?>" aria-hidden="true">
+              <?= (int) $m['is_read'] === 1 ? '&#10003;&#10003;' : '&#10003;' ?>
+            </span>
+            <span class="sr-only"><?= (int) $m['is_read'] === 1 ? 'Read' : 'Sent' ?></span>
+          <?php endif; ?>
+
+          <?php if (($editable || $removable) && $editing !== $mid): ?>
+            <span class="bubble-tools">
+              <?php if ($editable): ?>
+                <a href="<?= url('/messages/' . $cid . '?edit=' . $mid) ?>">Edit</a>
+              <?php endif; ?>
+
+              <?php if ($removable): ?>
+                <form method="post" action="<?= url('/messages/message/' . $mid . '/delete') ?>"
+                      class="inline-form" data-confirm="Delete this message? The other person will see that a message was deleted.">
+                  <?= csrf_field() ?>
+                  <button type="submit">Delete</button>
+                </form>
+              <?php endif; ?>
+            </span>
+          <?php endif; ?>
         </div>
       </div>
     <?php endforeach; ?>

@@ -52,7 +52,9 @@
           <span class="thread-item"><?= e($c['listing_title']) ?></span>
 
           <span class="thread-last">
-            <?php if (!empty($c['last_body'])): ?>
+            <?php if (!empty($c['last_deleted_at'])): ?>
+              <em class="muted"><?= $lastMine ? 'You deleted a message.' : 'A message was deleted.' ?></em>
+            <?php elseif (!empty($c['last_body'])): ?>
               <?= $lastMine ? '<em>You:</em> ' : '' ?><?= e(excerpt((string) $c['last_body'], 80)) ?>
             <?php else: ?>
               <em class="muted">No messages yet — say hello.</em>

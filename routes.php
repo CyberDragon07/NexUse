@@ -57,9 +57,11 @@ $router->form('/requests/{id}/return',   [RequestController::class, 'markReturne
 $router->post('/requests/{id}/withdraw', [RequestController::class, 'withdraw']); // Delete — withdraw
 
 /* ------------------------------------------ messaging · Member 2 ---------- */
-$router->get('/messages',             [MessageController::class, 'inbox']);
-$router->get('/messages/start/{id}',  [MessageController::class, 'start']);
-$router->form('/messages/{id}',       [MessageController::class, 'thread']);
+$router->get('/messages',             [MessageController::class, 'inbox']);           // Read
+$router->get('/messages/start/{id}',  [MessageController::class, 'start']);           // Create — thread
+$router->form('/messages/{id}',       [MessageController::class, 'thread']);          // Create — message, Read
+$router->post('/messages/message/{id}/edit',   [MessageController::class, 'editMessage']);   // Update — while unread
+$router->post('/messages/message/{id}/delete', [MessageController::class, 'deleteMessage']); // Delete — within the window
 
 /* -------------------------------------------- profile · Member 3 ---------- */
 $router->get('/profile',           [ProfileController::class, 'show']);

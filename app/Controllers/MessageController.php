@@ -129,6 +129,99 @@ class MessageController extends Controller
                 ? $conversation['owner_name']
                 : $conversation['buyer_name'],
             'otherId'      => Conversation::otherParty($conversation, $userId),
+            /* ?edit=12 turns that bubble into a form. Doing it with a link and a
+               query rather than JavaScript means editing works without it. */
+            'editing'      => Request::queryInt('edit'),
         ]);
+    }
+
+    /**
+     * Correct a message that has not been read yet.
+     *
+     * The window is the other person's eyes, not a clock: once they have read
+     * it, the words stay as they saw them.
+     */
+    public function editMessage(int $messageId): void
+    {
+        $user   = Auth::requireLogin();
+        $userId = (int) $user['user_id'];
+
+        $message = Message::findInConversation($messageId);
+
+        if ($message === null) {
+            $this->notFound('That message could not be found.');
+        }
+
+        $conversationId = (int) $message['conversation_id'];
+
+        $this->requirePost('/messages/' . $conversationId);
+        $this->verifyCsrf();
+
+        if ((int) $message['sender_id'] !== $userId) {
+            $this->forbidden('You can only edit your own messages.');
+        }
+
+        if (!Message::canEdit($message, $userId)) {
+            $this->flash('error', ((int) $message['is_read'] === 1)
+                ? 'That message has already been read, so it can no longer be changed.'
+                : 'That message can no longer be changed.');
+            $this->redirect('/messages/' . $conversationId);
+        }
+
+        $body = Request::post('body');
+
+        if ($body === '') {
+            $this->flash('error', 'A message cannot be empty. Delete it instead.');
+            $this->redirect('/messages/' . $conversationId);
+        }
+
+        if (mb_strlen($body) > Message::MAX_LENGTH) {
+            $this->flash('error', 'Messages are limited to ' . Message::MAX_LENGTH . ' characters.');
+            $this->redirect('/messages/' . $conversationId);
+        }
+
+        Message::editBody($messageId, $body);
+
+        $this->flash('success', 'Message updated.');
+        $this->redirect('/messages/' . $conversationId);
+    }
+
+    /**
+     * Take a message back, within the window.
+     *
+     * It leaves a tombstone rather than a hole: the other person may already
+     * have read it, and a conversation that quietly loses a line is worse than
+     * one that says a line was withdrawn.
+     */
+    public function deleteMessage(int $messageId): void
+    {
+        $user   = Auth::requireLogin();
+        $userId = (int) $user['user_id'];
+
+        $message = Message::findInConversation($messageId);
+
+        if ($message === null) {
+            $this->notFound('That message could not be found.');
+        }
+
+        $conversationId = (int) $message['conversation_id'];
+
+        $this->requirePost('/messages/' . $conversationId);
+        $this->verifyCsrf();
+
+        if ((int) $message['sender_id'] !== $userId) {
+            $this->forbidden('You can only delete your own messages.');
+        }
+
+        if (!Message::canDelete($message, $userId)) {
+            $this->flash('error', 'A message can only be taken back within '
+                . Message::DELETE_WINDOW_MINUTES . ' minutes of sending it.');
+            $this->redirect('/messages/' . $conversationId);
+        }
+
+        Message::softDelete($messageId);
+
+        $this->flash('success', 'Message deleted.');
+        $this->redirect('/messages/' . $conversationId);
     }
 }

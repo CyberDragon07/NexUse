@@ -21,6 +21,17 @@ class Message extends Model
     public const MAX_LENGTH = 2000;
 
     /**
+     * How long a sender has to take a message back, in minutes.
+     *
+     * Editing is governed by whether the other person has read it, which is the
+     * honest test: once they have seen it, changing the words behind their back
+     * would rewrite the conversation. Deleting has to work on a clock instead,
+     * because a message can be read within seconds and the sender still needs a
+     * moment to undo an obvious mistake.
+     */
+    public const DELETE_WINDOW_MINUTES = 15;
+
+    /**
      * Every message in a thread, oldest first, with the sender's name.
      *
      * @return list<array<string, mixed>>
@@ -51,6 +62,89 @@ class Message extends Model
         Conversation::touch($conversationId);
 
         return $messageId;
+    }
+
+    /**
+     * May this person still edit this message?
+     *
+     * @param array<string, mixed> $message
+     */
+    public static function canEdit(array $message, int $userId): bool
+    {
+        return (int) $message['sender_id'] === $userId
+            && (int) $message['is_read'] === 0
+            && $message['deleted_at'] === null;
+    }
+
+    /**
+     * May this person still take this message back?
+     *
+     * @param array<string, mixed> $message
+     */
+    public static function canDelete(array $message, int $userId): bool
+    {
+        if ((int) $message['sender_id'] !== $userId || $message['deleted_at'] !== null) {
+            return false;
+        }
+
+        $age = time() - strtotime((string) $message['created_at']);
+
+        return $age >= 0 && $age <= self::DELETE_WINDOW_MINUTES * 60;
+    }
+
+    /**
+     * How many minutes are left on the delete window, rounded up.
+     *
+     * @param array<string, mixed> $message
+     */
+    public static function minutesLeft(array $message): int
+    {
+        $age = time() - strtotime((string) $message['created_at']);
+
+        return max(0, (int) ceil((self::DELETE_WINDOW_MINUTES * 60 - $age) / 60));
+    }
+
+    /**
+     * One message, with the conversation it belongs to, for the checks the
+     * controller has to make before allowing an edit or a delete.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function findInConversation(int $messageId): ?array
+    {
+        return Database::one(
+            'SELECT m.*, c.buyer_id, c.owner_id
+             FROM messages m
+             JOIN conversations c ON c.conversation_id = m.conversation_id
+             WHERE m.message_id = ?',
+            [$messageId]
+        );
+    }
+
+    /**
+     * Replace the words of a message that has not been read yet.
+     */
+    public static function editBody(int $messageId, string $body): void
+    {
+        self::update($messageId, [
+            'body'      => $body,
+            'edited_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Take a message back.
+     *
+     * The row stays so the thread keeps its shape and the timestamps still make
+     * sense, but the words go: a deleted message should not sit in the database
+     * waiting to be read by anyone with access to it.
+     */
+    public static function softDelete(int $messageId): void
+    {
+        self::update($messageId, [
+            'body'       => '',
+            'deleted_at' => date('Y-m-d H:i:s'),
+        ]);
     }
 
     /**
