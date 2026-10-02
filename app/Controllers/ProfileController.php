@@ -90,8 +90,12 @@ class ProfileController extends Controller
 
         $this->verifyCsrf();
 
+        /* The email address is deliberately not read from the form. It is the
+           name a member signs in with, it is what a review, a request and a
+           complaint are traced to, and it is what an administrator has on file,
+           so it is fixed at registration. Ignoring the field rather than
+           validating it means a hand-made POST cannot set one either. */
         $name  = Request::post('name');
-        $email = strtolower(Request::post('email'));
         $phone = Request::post('phone');
         $city  = Request::post('city');
         $bio   = Request::post('bio');
@@ -104,16 +108,8 @@ class ProfileController extends Controller
             $errors['name'] = 'Your name must be between 2 and 100 characters.';
         }
 
-        if ($email === '') {
-            $errors['email'] = 'Enter your email address.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'That does not look like a valid email address.';
-        } elseif (User::emailTaken($email, (int) $user['user_id'])) {
-            $errors['email'] = 'Another account already uses that email address.';
-        }
-
-        if ($phone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $phone)) {
-            $errors['phone'] = 'Enter a valid phone number, or leave it blank.';
+        if ($phone !== '' && !valid_phone($phone)) {
+            $errors['phone'] = 'Enter a phone number in digits, such as 0771234567, or leave it blank.';
         }
 
         if (mb_strlen($bio) > 500) {
@@ -148,7 +144,6 @@ class ProfileController extends Controller
 
         User::update((int) $user['user_id'], [
             'name'  => $name,
-            'email' => $email,
             'phone' => $phone !== '' ? $phone : null,
             'city'  => $city !== '' ? $city : null,
             'bio'   => $bio !== '' ? $bio : null,

@@ -51,15 +51,18 @@ $field = static fn(string $name): string => (string) old($name, $user[$name] ?? 
       <?php endif; ?>
     </div>
 
+    <?php /* Shown, but fixed: the address is what you sign in with and what
+             every exchange is traced to. There is no name attribute, so nothing
+             about it is submitted, and the controller ignores the field even if
+             a request carries one. */ ?>
     <div class="form-group">
       <label for="email">Email address</label>
-      <input type="email" id="email" name="email" value="<?= e($field('email')) ?>"
-             class="<?= isset($errors['email']) ? 'has-error' : '' ?>" required>
-      <?php if (isset($errors['email'])): ?>
-        <p class="field-error"><?= e($errors['email']) ?></p>
-      <?php else: ?>
-        <p class="field-hint">You sign in with this address.</p>
-      <?php endif; ?>
+      <input type="email" id="email" value="<?= e($field('email')) ?>"
+             readonly aria-describedby="email-fixed">
+      <p class="field-hint" id="email-fixed">
+        You sign in with this address, so it cannot be changed here. Ask an
+        administrator through <a href="<?= url('/contact') ?>">contact us</a> if it has to change.
+      </p>
     </div>
 
     <div class="form-row">
@@ -77,7 +80,7 @@ $field = static fn(string $name): string => (string) old($name, $user[$name] ?? 
 
       <div class="form-group">
         <label for="city">City <span class="optional">(optional)</span></label>
-        <input type="text" id="city" name="city" value="<?= e($field('city')) ?>" placeholder="Colombo">
+        <input type="text" id="city" name="city" value="<?= e($field('city')) ?>">
       </div>
     </div>
 

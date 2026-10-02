@@ -3072,3 +3072,11 @@ html.js .view-toggle {
   line-height: 1.55;
 }
 
+/* A field shown for reference but not editable — the account's email address. */
+input[readonly] {
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+input[readonly]:focus { border-color: var(--border-strong); box-shadow: none; }
+
