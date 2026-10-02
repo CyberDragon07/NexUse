@@ -138,6 +138,44 @@ class User extends Model
     }
 
     /**
+     * Every uploaded file this account owns — their avatar, and every photo on
+     * every listing they posted.
+     *
+     * The rows go by foreign key when the account is deleted; the files on disk
+     * do not, so whoever deletes an account has to clear these first or leave
+     * orphans in assets/uploads for good.
+     *
+     * @return list<string>
+     */
+    public static function filePathsFor(int $userId): array
+    {
+        $paths = [];
+
+        $avatar = Database::value('SELECT avatar_path FROM users WHERE user_id = ?', [$userId]);
+
+        if (!empty($avatar)) {
+            $paths[] = (string) $avatar;
+        }
+
+        foreach (Database::all(
+            'SELECT li.image_path
+             FROM listing_images li
+             JOIN listings l ON l.listing_id = li.listing_id
+             WHERE l.user_id = ?',
+            [$userId]
+        ) as $row) {
+            $paths[] = (string) $row['image_path'];
+        }
+
+        return $paths;
+    }
+
+    /**
+     * The towns with the most active members, for the home page. Members who
+     * never filled in a city are left out rather than shown as blank.
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function topCities(int $limit = 8): array
     {
         return Database::all(

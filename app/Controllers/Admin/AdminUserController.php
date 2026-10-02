@@ -20,6 +20,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Session;
+use App\Core\Upload;
 use App\Models\Complaint;
 use App\Models\ItemRequest;
 use App\Models\Listing;
@@ -255,6 +256,10 @@ class AdminUserController extends Controller
             $this->flash('error', 'That is the only administrator account. Promote another first.');
             $this->redirect('/admin/users');
         }
+
+        // The rows cascade; the uploaded files have to be cleared by hand, or
+        // they stay in assets/uploads with nothing pointing at them.
+        Upload::deleteMany(User::filePathsFor($id));
 
         // Listings, requests, reviews and notifications go with them by cascade.
         User::delete($id);

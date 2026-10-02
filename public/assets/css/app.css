@@ -2833,3 +2833,22 @@ html.js .view-toggle {
 }
 
 
+/* ---------------------------------------------------- closing an account --- */
+.danger-zone { border-color: #EFC9C3; }
+.danger-zone .card-head {
+  background: var(--red-soft);
+  border-bottom-color: #EFC9C3;
+}
+.danger-zone .card-head h2 { color: var(--red); }
+
+.close-panel { max-width: 520px; text-align: left; }
+.close-panel h2 { margin: 0 0 8px; font-size: 20px; }
+.close-lead { margin: 0 0 20px; color: var(--ink-2); font-size: 14.5px; }
+.close-form .form-group:last-of-type { margin-bottom: 20px; }
+
+.close-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+

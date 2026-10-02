@@ -18,11 +18,29 @@ use App\Core\Upload;
 use App\Models\Complaint;
 use App\Models\ItemRequest;
 use App\Models\Listing;
+use App\Models\Notification;
 use App\Models\Review;
 use App\Models\User;
 
 class ProfileController extends Controller
 {
+    /**
+     * Why people close an account.
+     *
+     * Kept here rather than in the view so the list the form offers and the list
+     * the controller accepts are the same list, and an administrator reading the
+     * notification sees wording that has not been retyped.
+     */
+    public const CLOSE_REASONS = [
+        'finished'   => 'I have finished using NexUse',
+        'nothing'    => 'I did not find what I was looking for',
+        'moved'      => 'I have moved, or I am leaving the area',
+        'too_busy'   => 'Too many messages or notifications',
+        'bad'        => 'I had a bad experience with another member',
+        'privacy'    => 'I would rather my details were not stored',
+        'other'      => 'Something else',
+    ];
+
     /**
      * The signed-in user's own profile and activity summary.
      */
@@ -226,5 +244,83 @@ class ProfileController extends Controller
                 [$id, $id]
             ),
         ]);
+    }
+
+    /**
+     * Close my own account.
+     *
+     * Joining is self-service, so leaving is too. Three things happen in order,
+     * and the order matters: the password is checked, the reason is passed to
+     * the administrators — who will not be able to ask afterwards, because the
+     * account is about to stop existing — and only then is anything deleted.
+     *
+     * The uploaded files go first: the rows disappear by foreign key, but the
+     * files on disk would otherwise stay in assets/uploads for good.
+     */
+    public function deleteAccount(): void
+    {
+        $user   = Auth::requireLogin();
+        $userId = (int) $user['user_id'];
+
+        $this->requirePost('/profile');
+        $this->verifyCsrf();
+
+        /* The last administrator cannot leave, or nobody can reach the admin
+           pages afterwards. The same rule guards AdminUserController::destroy. */
+        if ($user['role'] === 'admin' && User::count("role = 'admin'") <= 1) {
+            $this->flash('error', 'You are the only administrator. Promote someone else first.');
+            $this->redirect('/profile');
+        }
+
+        $reasonKey = Request::post('reason');
+        $note      = trim(Request::post('reason_other'));
+        $password  = (string) Request::raw('password', '');
+
+        if (!array_key_exists($reasonKey, self::CLOSE_REASONS)) {
+            $this->flash('error', 'Choose a reason before closing your account.');
+            $this->redirect('/profile#close-account');
+        }
+
+        if ($reasonKey === 'other' && mb_strlen($note) < 4) {
+            $this->flash('error', 'Tell us briefly what the reason is.');
+            $this->redirect('/profile#close-account');
+        }
+
+        if (!password_verify($password, (string) $user['password_hash'])) {
+            $this->flash('error', 'That password is not right. Your account has not been touched.');
+            $this->redirect('/profile#close-account');
+        }
+
+        /* Tell the administrators while the account still exists. The row is
+           theirs, not the leaver's, so it survives the delete below. */
+        $reason = self::CLOSE_REASONS[$reasonKey];
+        $detail = $note !== '' ? ' — "' . excerpt($note, 200) . '"' : '';
+
+        $administrators = array_map(
+            static fn (array $a): int => (int) $a['user_id'],
+            User::search('', 'admin', 'active')
+        );
+
+        foreach ($administrators as $adminId) {
+            /* raise() rather than raiseMany(), because this one carries a link
+               to the user list, and raiseMany() does not take one. */
+            Notification::raise(
+                $adminId,
+                'system',
+                'Account closed: ' . $user['name'],
+                $user['name'] . ' (' . $user['email'] . ') closed their account. Reason: '
+                    . $reason . $detail,
+                '/admin/users'
+            );
+        }
+
+        Upload::deleteMany(User::filePathsFor($userId));
+
+        // Listings, requests, reviews, messages and notifications cascade.
+        User::delete($userId);
+        Auth::logout();
+
+        $this->flash('success', 'Your account is closed and your listings have been removed. Thank you for using NexUse.');
+        $this->redirect('/');
     }
 }

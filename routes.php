@@ -67,6 +67,7 @@ $router->post('/messages/message/{id}/delete', [MessageController::class, 'delet
 $router->get('/profile',           [ProfileController::class, 'show']);
 $router->form('/profile/edit',     [ProfileController::class, 'edit']);
 $router->form('/profile/password', [ProfileController::class, 'password']);
+$router->post('/profile/delete',   [ProfileController::class, 'deleteAccount']);   // Delete — my own account
 $router->get('/users/{id}',        [ProfileController::class, 'publicProfile']);
 
 /* --------------------------------------------- reviews · Member 3 · CRUD -- */

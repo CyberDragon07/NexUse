@@ -9,6 +9,8 @@
  * @var list<array<string, mixed>>        $reviews
  * @var array<string, int>                $summary
  */
+
+use App\Core\View;
 ?>
 
 <div class="page-head">
@@ -110,3 +112,18 @@
     <?php endforeach; ?>
   <?php endif; ?>
 </div>
+
+
+<?php /* Leaving is self-service, like joining. The dialog holds the form. */ ?>
+<div class="card danger-zone mt-2">
+  <div class="card-head"><h2>Close your account</h2></div>
+  <p class="muted small">
+    Deleting your account removes your listings, requests, reviews and messages as well.
+    It cannot be undone.
+  </p>
+  <a class="btn btn-danger btn-sm" href="#close-account" data-modal-open="close-account">
+    Close my account
+  </a>
+</div>
+
+<?php View::partial('partials.close_account_modal'); ?>
