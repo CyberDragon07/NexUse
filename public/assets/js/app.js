@@ -72,19 +72,82 @@
   /* -------------------------------------------- destructive confirms ---- */
   /* Any form or link with data-confirm asks before proceeding. */
   function initConfirms() {
+    var modal = document.getElementById('confirm');
+
+    /* No dialog on the page — fall back to the browser's own box rather than
+       letting a delete go through unquestioned. */
+    if (!modal) {
+      document.querySelectorAll('[data-confirm]').forEach(function (element) {
+        element.addEventListener('submit', nativeConfirm);
+
+        if (element.tagName === 'A') {
+          element.addEventListener('click', nativeConfirm);
+        }
+      });
+
+      return;
+    }
+
+    var question = modal.querySelector('[data-confirm-question]');
+    var go       = modal.querySelector('[data-confirm-go]');
+    var pending  = null;      /* what asked, waiting on the answer */
+
+    function ask(event) {
+      var element = event.currentTarget;
+
+      event.preventDefault();
+      pending = element;
+
+      question.textContent = element.getAttribute('data-confirm');
+
+      /* The button says what it will do — "Withdraw", "Delete" — taken from
+         the control that was clicked, so the dialog never asks a vague
+         question and answers it with a vague word. */
+      var label = element.getAttribute('data-confirm-label');
+
+      if (!label && element.tagName === 'FORM') {
+        var submit = element.querySelector('button[type="submit"], button:not([type])');
+        label = submit ? submit.textContent.trim() : '';
+      }
+      if (!label && element.tagName === 'A') {
+        label = element.textContent.trim();
+      }
+
+      go.textContent = label || 'Yes, continue';
+
+      modal.nexuseOpen(element);
+    }
+
+    go.addEventListener('click', function () {
+      var element = pending;
+
+      pending = null;
+      modal.nexuseClose();
+
+      if (!element) return;
+
+      if (element.tagName === 'FORM') {
+        /* submit() skips this handler, which is what we want — the question
+           has already been answered. */
+        element.submit();
+      } else {
+        window.location.href = element.getAttribute('href');
+      }
+    });
+
+    modal.addEventListener('nexuse:closed', function () { pending = null; });
+
     document.querySelectorAll('[data-confirm]').forEach(function (element) {
-      element.addEventListener('submit', confirmHandler);
+      element.addEventListener('submit', ask);
 
       if (element.tagName === 'A') {
-        element.addEventListener('click', confirmHandler);
+        element.addEventListener('click', ask);
       }
     });
   }
 
-  function confirmHandler(event) {
-    var message = event.currentTarget.getAttribute('data-confirm');
-
-    if (!window.confirm(message)) {
+  function nativeConfirm(event) {
+    if (!window.confirm(event.currentTarget.getAttribute('data-confirm'))) {
       event.preventDefault();
     }
   }
@@ -242,7 +305,14 @@
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
       if (lastTrigger) lastTrigger.focus();
+
+      modal.dispatchEvent(new CustomEvent('nexuse:closed'));
     }
+
+    /* Other features open this one themselves — the confirmation dialog is
+       driven by whatever was clicked rather than by a link to #id. */
+    modal.nexuseOpen  = open;
+    modal.nexuseClose = close;
 
     document.querySelectorAll('[data-modal-open="' + id + '"]').forEach(function (trigger) {
       trigger.addEventListener('click', function (event) {
@@ -549,11 +619,11 @@
     initChatScroll();
     initDropdowns();
     initNavToggle();
-    initConfirms();
     initImagePreview();
     initPasswordToggles();
     initAvatarPreview();
     initModals();
+    initConfirms();          /* after initModals(): it drives one of them */
     initCopyButtons();
     initGallery();
     initListingTypeFields();

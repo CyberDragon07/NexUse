@@ -3080,3 +3080,36 @@ input[readonly] {
 }
 input[readonly]:focus { border-color: var(--border-strong); box-shadow: none; }
 
+/* ------------------------------------------------ the confirmation dialog -- */
+/* Replaces the browser's confirm() box, which cannot be styled and announces
+   itself with "localhost:8000 says" above the question. */
+.confirm-panel { max-width: 440px; padding: 30px 30px 24px; }
+
+.confirm-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.confirm-icon svg { width: 26px; height: 26px; }
+
+.confirm-panel h2 { margin: 0 0 8px; font-size: 20px; }
+
+.confirm-question {
+  margin: 0 0 22px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

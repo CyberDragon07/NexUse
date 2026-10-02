@@ -252,6 +252,9 @@ if (!empty($authWide))  { $containerClass .= ' container-auth'; }
 </footer>
 
 <?php View::partial('partials.donate_modal'); ?>
+
+<?php /* One confirmation dialog for the whole site — see the partial. */ ?>
+<?php View::partial('partials.confirm_modal'); ?>
 <?php endif; ?>
 
 <?php if ($user !== null): ?>
