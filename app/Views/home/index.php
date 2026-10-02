@@ -6,6 +6,9 @@
  *
  * @var array<string, int>                        $stats
  * @var array<string, list<array<string, mixed>>> $sections
+ * @var list<array<string, mixed>>                $categories  Non-empty, busiest first
+ * @var list<array<string, mixed>>                $cities      Where the members are
+ * @var array{average: float|null, count: int}    $rating      Across the platform
  */
 
 use App\Core\View;
@@ -15,6 +18,14 @@ $sectionMeta = [
     'rent'   => ['For rent',  'Borrow it for a few days instead of buying it.'],
     'share'  => ['To borrow', 'Free to borrow, returned when you are done.'],
     'donate' => ['Donations', 'Given away free to whoever needs them.'],
+];
+
+/* The four steps of an exchange, drawn as a strip under the hero. */
+$steps = [
+    ['Post what you have',   'A photo, a few words, and whether it is for sale, for rent, to borrow or a gift.'],
+    ['Someone asks for it',  'They send a request with a message, and the dates if they are borrowing it.'],
+    ['You agree and hand over', 'You accept or decline. Nothing is automatic, and you arrange the handover yourselves.'],
+    ['You rate each other',  'Once it is done, both sides leave a review, which is what the next person relies on.'],
 ];
 ?>
 
@@ -77,9 +88,9 @@ $sectionMeta = [
 
 <div class="stat-grid">
   <div class="stat accent-blue">
-    <div class="label">Items available</div>
+    <div class="label">Items on NexUse</div>
     <div class="value"><?= number_format($stats['listings']) ?></div>
-    <div class="foot">ready to sell, rent, borrow or receive</div>
+    <div class="foot">to sell, rent, borrow or receive</div>
   </div>
   <div class="stat accent-green">
     <div class="label">Exchanges completed</div>
@@ -97,6 +108,28 @@ $sectionMeta = [
     <div class="foot">given away at no cost</div>
   </div>
 </div>
+
+<?php /* How an exchange runs, in four steps. The numbers are drawn by CSS, so
+         the markup stays an ordered list and reads correctly without styles. */ ?>
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2>How it works</h2>
+      <p class="muted small mb-0">Four steps, from a cupboard nobody opens to someone who needs it.</p>
+    </div>
+    <a href="<?= url('/about') ?>">The full process &rarr;</a>
+  </div>
+
+  <ol class="steps">
+    <?php foreach ($steps as $i => [$title, $text]): ?>
+      <li class="step">
+        <span class="step-number"><?= $i + 1 ?></span>
+        <h3><?= e($title) ?></h3>
+        <p><?= e($text) ?></p>
+      </li>
+    <?php endforeach; ?>
+  </ol>
+</section>
 
 <?php foreach ($sections as $type => $items): ?>
   <?php [$heading, $blurb] = $sectionMeta[$type]; ?>
@@ -126,26 +159,97 @@ $sectionMeta = [
   </div>
 <?php endif; ?>
 
-<section class="section">
-  <div class="card">
-    <div class="card-head"><h2>Four ways to pass something on</h2></div>
-    <div class="grid grid-4">
+<?php if (!empty($categories)): ?>
+  <?php /* Categories that have something in them — an empty one would send
+           someone to a page with nothing on it. */ ?>
+  <section class="section">
+    <div class="section-head">
       <div>
-        <span class="badge badge-sell mb-1">For sale</span>
-        <p class="small muted">You list it, a buyer requests it, you agree the price and hand it over. Ownership transfers permanently.</p>
+        <h2>Browse by category</h2>
+        <p class="muted small mb-0">The busiest first. The number beside each one is what Browse will show you.</p>
       </div>
-      <div>
-        <span class="badge badge-rent mb-1">For rent</span>
-        <p class="small muted">Temporary use for a fee. You set the dates, the renter returns it, and you confirm its condition.</p>
-      </div>
-      <div>
-        <span class="badge badge-share mb-1">To borrow</span>
-        <p class="small muted">The same as renting, without the money. Lend a ladder to a neighbour and get it back.</p>
-      </div>
-      <div>
-        <span class="badge badge-donate mb-1">Donation</span>
-        <p class="small muted">Given away for good, at no cost, to someone who needs it more than your storage cupboard does.</p>
-      </div>
+      <a href="<?= url('/browse') ?>">Browse everything &rarr;</a>
     </div>
+
+    <div class="cat-grid">
+      <?php foreach ($categories as $category): ?>
+        <a class="cat-tile" href="<?= url('/browse?category=' . (int) $category['category_id']) ?>">
+          <span class="cat-name"><?= e($category['name']) ?></span>
+          <span class="cat-count"><?= number_format((int) $category['listing_count']) ?></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </section>
+<?php endif; ?>
+
+<?php /* Three things people ask before they sign up, answered with the
+         platform's own figures where there are any. */ ?>
+<section class="section">
+  <div class="why-grid">
+
+    <div class="why">
+      <span class="why-icon why-blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M15 9.5C14.2 8.6 13.2 8.2 12 8.2c-2 0-3 1-3 2.1 0 2.8 6 1.4 6 4.2 0 1.2-1.1 2.3-3 2.3-1.3 0-2.4-.5-3.1-1.4"/><path d="M12 6.6v1.6M12 15.8v1.6"/>
+        </svg>
+      </span>
+      <h3>No fees, no commission</h3>
+      <p>
+        NexUse takes nothing from what you sell, rent or give away. It is paid for by
+        donations, and there are no adverts anywhere on it.
+      </p>
+    </div>
+
+    <div class="why">
+      <span class="why-icon why-amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>
+        </svg>
+      </span>
+      <h3>A reputation you can check</h3>
+      <p>
+        <?php if ($rating['average'] !== null && $rating['count'] > 0): ?>
+          Both sides review each other once an exchange is finished —
+          <strong><?= e(number_format((float) $rating['average'], 1)) ?> out of 5</strong>
+          across <?= number_format((int) $rating['count']) ?> reviews so far. Every member's
+          rating is on their profile before you agree to anything.
+        <?php else: ?>
+          Both sides review each other once an exchange is finished, and every member's
+          rating sits on their profile before you agree to anything.
+        <?php endif; ?>
+      </p>
+    </div>
+
+    <div class="why">
+      <span class="why-icon why-green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3.5 19 6v5.6c0 4-2.9 7.3-7 8.9-4.1-1.6-7-4.9-7-8.9V6z"/><path d="m9.2 12.2 2 2 3.6-3.9"/>
+        </svg>
+      </span>
+      <h3>You stay in control</h3>
+      <p>
+        Nothing is automatic. You accept or decline every request, you arrange the handover
+        yourselves, and anything that goes wrong can be reported to an administrator.
+      </p>
+    </div>
+
   </div>
+
+  <?php if (!empty($cities)): ?>
+    <p class="cities">
+      <span class="chips-label">Members are posting from</span>
+      <?php foreach ($cities as $city): ?>
+        <?php /* The count only earns its place once a town has more than one. */ ?>
+        <span class="chip">
+          <?= e($city['city']) ?>
+          <?php if ((int) $city['members'] > 1): ?>
+            <span class="cat-count"><?= (int) $city['members'] ?></span>
+          <?php endif; ?>
+        </span>
+      <?php endforeach; ?>
+    </p>
+  <?php endif; ?>
 </section>

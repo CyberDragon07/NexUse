@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\Category;
 use App\Models\ItemRequest;
 use App\Models\Listing;
+use App\Models\Review;
 use App\Models\User;
 
 class HomeController extends Controller
@@ -31,15 +33,39 @@ class HomeController extends Controller
             }
         }
 
+        /* What Browse would show, per type. The condition is the one
+           buildFilters() uses, so the figures on this page and the page they
+           link to never disagree. */
+        $available = [];
+
+        foreach (['sell', 'rent', 'share', 'donate'] as $type) {
+            $available[$type] = Listing::count(
+                "listing_type = ? AND status IN ('available', 'reserved') AND is_hidden = 0",
+                [$type]
+            );
+        }
+
+        /* Empty categories would send someone to a page with nothing on it. */
+        $categories = array_values(array_filter(
+            Category::withBrowsableCounts(),
+            static fn (array $category): bool => (int) $category['listing_count'] > 0
+        ));
+
         $this->view('home.index', [
-            'pageTitle' => 'Home',
-            'navActive' => 'home',
-            'sections'  => $sections,
-            'stats'     => [
-                'listings'  => Listing::count("status = 'available' AND is_hidden = 0"),
+            'pageTitle'  => 'Home',
+            'navActive'  => 'home',
+            'sections'   => $sections,
+            'categories' => array_slice($categories, 0, 8),
+            'cities'     => User::topCities(6),
+            'rating'     => [
+                'average' => Review::platformAverage(),
+                'count'   => Review::count(),
+            ],
+            'stats'      => [
+                'listings'  => array_sum($available),
                 'members'   => User::count("role = 'member' AND status = 'active'"),
                 'exchanges' => ItemRequest::completedCount(),
-                'donations' => Listing::count("listing_type = 'donate' AND is_hidden = 0"),
+                'donations' => $available['donate'],
             ],
         ]);
     }

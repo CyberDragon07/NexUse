@@ -44,6 +44,27 @@ class Category extends Model
     }
 
     /**
+     * Every category with how many of its listings Browse would show, busiest
+     * first. The condition is the one Listing::buildFilters() uses — available
+     * or reserved, never hidden — so a count here and the page it links to can
+     * never disagree.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function withBrowsableCounts(): array
+    {
+        return Database::all(
+            "SELECT c.*,
+                    (SELECT COUNT(*) FROM listings l
+                      WHERE l.category_id = c.category_id
+                        AND l.status IN ('available', 'reserved')
+                        AND l.is_hidden = 0) AS listing_count
+             FROM categories c
+             ORDER BY listing_count DESC, c.name ASC"
+        );
+    }
+
+    /**
      * Turn a name into a URL-safe slug.
      */
     public static function slugify(string $name): string

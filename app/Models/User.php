@@ -138,6 +138,19 @@ class User extends Model
     }
 
     /**
+    public static function topCities(int $limit = 8): array
+    {
+        return Database::all(
+            "SELECT city, COUNT(*) AS members
+             FROM users
+             WHERE role = 'member' AND status = 'active' AND city IS NOT NULL AND city <> ''
+             GROUP BY city
+             ORDER BY members DESC, city ASC
+             LIMIT " . (int) $limit
+        );
+    }
+
+    /**
      * How many users hold each role.
      *
      * @return array<string, int>

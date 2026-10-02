@@ -2478,3 +2478,148 @@ a.notif-toggle:hover { text-decoration: none; }
 
 
 /* ==========================================================================
+   26. Home page — steps, the type chart, categories and reasons
+   ========================================================================== */
+
+/* ---------------------------------------------------- how it works ------ */
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 560px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+
+.step {
+  position: relative;
+  padding: 20px 18px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* A short rule between the cards, so the four read as one sequence rather than
+   four unrelated boxes. Only where they sit in a single row. */
+@media (min-width: 900px) {
+  .step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 38px;
+    right: -17px;
+    width: 16px;
+    height: 2px;
+    background: var(--border-strong);
+  }
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 11px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.step h3 { margin: 0 0 5px; font-size: 15.5px; }
+.step p  { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+
+/* -------------------------------------------------------- categories ---- */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+/* Eight tiles land as two even rows of four, rather than seven and a stray. */
+@media (min-width: 900px) { .cat-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.cat-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.cat-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--blue);
+  box-shadow: var(--shadow-sm);
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.cat-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cat-tile:hover .cat-count { background: var(--blue-soft); color: var(--blue-dark); }
+
+/* ------------------------------------------------ reasons and places ---- */
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(262px, 1fr));
+  gap: 16px;
+}
+
+.why {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.why-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+}
+.why-icon svg { width: 22px; height: 22px; }
+
+.why-blue  { background: var(--blue-soft);  color: var(--blue); }
+.why-amber { background: var(--amber-soft); color: var(--amber); }
+.why-green { background: var(--green-soft); color: var(--green); }
+
+.why h3 { margin: 0 0 6px; font-size: 15.5px; }
+.why p  { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+.why p strong { color: var(--ink); }
+
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.cities .chip { gap: 7px; background: var(--surface); }
+
+
+/* ==========================================================================
