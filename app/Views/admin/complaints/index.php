@@ -45,7 +45,7 @@ use App\Models\Complaint;
         </p>
       </div>
     <?php else: ?>
-      <div class="table-wrap">
+      <div class="table-wrap table-admin">
         <table>
           <thead>
             <tr><th>Subject</th><th>From</th><th>Against</th><th>Status</th><th>Filed</th><th></th></tr>

@@ -119,7 +119,7 @@ $typeColours = ['sell' => '', 'rent' => 'amber', 'share' => 'violet', 'donate' =
         <h2>Newest listings</h2>
         <a href="<?= url('/browse') ?>">Browse all →</a>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap table-admin">
         <table>
           <thead><tr><th>Item</th><th>Owner</th><th>Type</th><th>Status</th><th>Posted</th></tr></thead>
           <tbody>
@@ -142,7 +142,7 @@ $typeColours = ['sell' => '', 'rent' => 'amber', 'share' => 'violet', 'donate' =
 
     <section class="section">
       <div class="section-head"><h2>Newest requests</h2></div>
-      <div class="table-wrap">
+      <div class="table-wrap table-admin">
         <table>
           <thead><tr><th>Item</th><th>From</th><th>To</th><th>Status</th><th>Sent</th></tr></thead>
           <tbody>
@@ -171,7 +171,7 @@ $typeColours = ['sell' => '', 'rent' => 'amber', 'share' => 'violet', 'donate' =
           <h2>Open complaints</h2>
           <a href="<?= url('/admin/complaints') ?>">All complaints →</a>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap table-admin">
           <table>
             <thead><tr><th>Subject</th><th>From</th><th>Against</th><th>Filed</th><th></th></tr></thead>
             <tbody>

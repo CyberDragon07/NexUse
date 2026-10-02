@@ -45,7 +45,7 @@ use App\Core\View;
     <p>Add the first one above. Listings can be posted without a category, but they are harder to find.</p>
   </div>
 <?php else: ?>
-  <div class="table-wrap">
+  <div class="table-wrap table-admin">
     <table>
       <thead>
         <tr><th>Name</th><th>Slug</th><th class="num">Listings</th><th></th></tr>

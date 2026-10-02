@@ -2421,3 +2421,60 @@ a.notif-toggle:hover { text-decoration: none; }
   flex-wrap: wrap;
 }
 .signout-actions form { margin: 0; }
+
+
+/* ==========================================================================
+   25. Admin tables
+   ========================================================================== */
+
+/* The administration pages are read as lists of records rather than prose, so
+   their tables get their own treatment: counts that line up under their
+   heading, rows with a clear hover, and room to breathe. The class is opt-in,
+   so the member-facing tables are untouched. */
+.table-admin { border-radius: var(--radius-lg); }
+
+/* Narrow screens scroll the table sideways rather than squeezing seven columns
+   into a phone; the wrapper already handles the overflow. */
+.table-admin table { min-width: 620px; }
+
+/* A faint blue heading strip, so a table of records is distinguishable at a
+   glance from the cards and panels around it. */
+.table-admin thead th {
+  padding: 13px 16px;
+  background: #EDF2FB;
+  border-bottom: 1px solid #CBD9F1;
+  font-size: 11px;
+  color: var(--blue-dark);
+}
+
+.table-admin tbody td {
+  padding: 14px 16px;
+  transition: background .12s ease, border-color .12s ease;
+}
+
+/* The whole row lights up and its name turns blue, so it is obvious which
+   record an Edit or Delete belongs to. Striping is gone: with a gap between
+   the rows there is nothing left for it to do. */
+.table-admin tbody tr:hover td {
+  background: #EDF3FE;
+  border-color: #BFD3F5;
+}
+.table-admin tbody tr:hover .primary { color: var(--blue); }
+
+/* The outer edges keep clear of the border. */
+.table-admin th:first-child,
+.table-admin td:first-child { padding-left: 18px; }
+.table-admin th:last-child,
+.table-admin td:last-child  { padding-right: 18px; }
+
+/* Counts belong under the right-hand edge of their heading, where the eye can
+   compare them down the column. */
+.table-admin .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The actions column takes only the width its buttons need. */
+.table-admin td:last-child:has(.table-actions) { width: 1%; white-space: nowrap; }
+
+.table-admin .table-actions .btn-ghost:hover { background: var(--red-soft); }
+
+
+/* ==========================================================================

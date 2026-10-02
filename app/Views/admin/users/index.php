@@ -63,7 +63,7 @@ use App\Core\View;
         <a class="btn btn-secondary" href="<?= url('/admin/users') ?>">Clear filters</a>
       </div>
     <?php else: ?>
-      <div class="table-wrap">
+      <div class="table-wrap table-admin">
         <table>
           <thead>
             <tr>
