@@ -461,6 +461,89 @@
     }, 5000);
   }
 
+  /* ------------------------------------------------ browse layout ------- */
+  /* Grid or rows on Browse. The choice is kept per browser, so a member who
+     prefers rows does not have to ask for them again on every visit. Storage
+     can throw in a private window, hence the guards. */
+  function initViewToggle() {
+    var toggle = document.querySelector('.view-toggle');
+    var grid   = document.querySelector('[data-listing-grid]');
+    if (!toggle || !grid) return;
+
+    var buttons = toggle.querySelectorAll('button[data-view]');
+
+    function apply(view) {
+      grid.classList.toggle('is-list', view === 'list');
+
+      buttons.forEach(function (button) {
+        var on = button.getAttribute('data-view') === view;
+        button.classList.toggle('is-on', on);
+        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    var saved = null;
+    try { saved = window.localStorage.getItem('nexuse-browse-view'); } catch (error) { /* blocked */ }
+    if (saved === 'list' || saved === 'grid') apply(saved);
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var view = button.getAttribute('data-view');
+        apply(view);
+        try { window.localStorage.setItem('nexuse-browse-view', view); } catch (error) { /* blocked */ }
+      });
+    });
+  }
+
+  /* ------------------------------------------------ browse filters ------ */
+  /* On a narrow screen the filter panel folds behind its button. Opening it
+     after a search has been applied is the common case, so it starts open when
+     filters are already on. */
+  function initFilterToggle() {
+    var button = document.querySelector('[data-filter-toggle]');
+    if (!button) return;
+
+    var aside = button.closest('.filter-aside');
+    if (!aside) return;
+
+    if (button.querySelector('.filter-count')) {
+      aside.classList.add('is-open');
+      button.setAttribute('aria-expanded', 'true');
+    }
+
+    button.addEventListener('click', function () {
+      var open = aside.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  /* ------------------------------------------------- phone fields ------- */
+  /* A phone number is digits. The field keeps the characters people paste from
+     a contact card — spaces, hyphens, brackets — out of the stored value, and
+     refuses letters outright. The server checks the same thing, so this only
+     saves the person a round trip. */
+  function initDigitFields() {
+    document.querySelectorAll('input[data-digits]').forEach(function (input) {
+      function clean() {
+        var before = input.value;
+        var plus   = before.trim().charAt(0) === '+' ? '+' : '';
+        var after  = plus + before.replace(/[^0-9]/g, '');
+
+        if (after !== before) {
+          var at = input.selectionStart;
+          input.value = after;
+
+          /* Keep the caret where it was, less whatever was dropped. */
+          try { input.setSelectionRange(at - (before.length - after.length), at - (before.length - after.length)); }
+          catch (error) { /* not supported on this input type */ }
+        }
+      }
+
+      input.addEventListener('input', clean);
+      input.addEventListener('blur', clean);
+    });
+  }
+
   /* --------------------------------------------------------- start ------ */
   document.addEventListener('DOMContentLoaded', function () {
     initChatScroll();
@@ -477,5 +560,8 @@
     initDateRange();
     initAutoSubmit();
     initAuthArt();
+    initViewToggle();
+    initFilterToggle();
+    initDigitFields();
   });
 })();

@@ -54,10 +54,46 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
   <?php endforeach; ?>
 </div>
 
+<?php /* The categories people reach for most, one click from the top of the
+         page. The one in use is marked, and clicking it again clears it. */ ?>
+<?php if (!empty($categories)): ?>
+  <div class="cat-rail">
+    <a class="cat-pill<?= empty($filters['category']) ? ' is-on' : '' ?>"
+       href="<?= $browseUrl(['category' => null, 'page' => null]) ?>">All categories</a>
+
+    <?php foreach ($categories as $c): ?>
+      <?php $on = (int) $filters['category'] === (int) $c['category_id']; ?>
+      <a class="cat-pill<?= $on ? ' is-on' : '' ?>"
+         href="<?= $browseUrl(['category' => $on ? null : (int) $c['category_id'], 'page' => null]) ?>">
+        <?= e($c['name']) ?>
+      </a>
+    <?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
+<?php
+  /* How many filters are on, for the button on a narrow screen. */
+  $chipCount = count(array_filter([
+      $filters['keyword'], $filters['type'], $filters['category'], $filters['newness'],
+      $filters['condition'], $filters['location'], $filters['min_price'], $filters['max_price'],
+  ], static fn ($value): bool => $value !== '' && $value !== null));
+?>
+
 <div class="split">
 
-  <?php /* filter-aside pins the filters in place while the items scroll (app.css §19). */ ?>
+  <?php /* filter-aside pins the filters in place while the items scroll (app.css §19).
+           On a narrow screen the panel folds behind this button instead of
+           filling the first screen; without JavaScript it simply stays open. */ ?>
   <aside class="filter-aside">
+    <button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor"
+           stroke-width="1.6" stroke-linecap="round">
+        <path d="M2 4.2h12M4.4 8h7.2M6.6 11.8h2.8"/>
+      </svg>
+      Filters
+      <?php if (!empty($chipCount)): ?><span class="filter-count"><?= (int) $chipCount ?></span><?php endif; ?>
+    </button>
+
     <form class="filter-bar" method="get" action="<?= url('/browse') ?>">
       <?php if ($filters['type'] !== ''): ?>
         <input type="hidden" name="type" value="<?= e($filters['type']) ?>">
@@ -173,11 +209,36 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
       </div>
     <?php endif; ?>
 
-    <div class="flex-between flex-wrap mb-2">
-      <p class="result-count mb-0">
+    <div class="browse-toolbar">
+      <p class="result-count mb-0" aria-live="polite">
         <?= $total === 0 ? 'No items found' : number_format($total) . ' item' . ($total === 1 ? '' : 's') ?>
         <?= $hasFilters ? ' matching your filters' : '' ?>
+        <?php if ($pages > 1): ?>
+          <span class="result-page">page <?= (int) $page ?> of <?= (int) $pages ?></span>
+        <?php endif; ?>
       </p>
+
+      <?php /* Grid or rows. app.js remembers the choice; without it the toggle
+               is hidden and the grid stays, so nothing is lost. */ ?>
+      <div class="view-toggle" role="group" aria-label="Layout">
+        <button type="button" data-view="grid" class="is-on" aria-pressed="true" title="Grid">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+            <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/>
+            <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/>
+            <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/>
+            <rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/>
+          </svg>
+          <span class="sr-only">Show items as a grid</span>
+        </button>
+        <button type="button" data-view="list" aria-pressed="false" title="List">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+            <rect x="1.5" y="2" width="13" height="3" rx="1.2"/>
+            <rect x="1.5" y="6.5" width="13" height="3" rx="1.2"/>
+            <rect x="1.5" y="11" width="13" height="3" rx="1.2"/>
+          </svg>
+          <span class="sr-only">Show items as a list</span>
+        </button>
+      </div>
 
       <form method="get" action="<?= url('/browse') ?>" class="flex gap-sm">
         <?php foreach (['q' => $filters['keyword'], 'type' => $filters['type'],
@@ -212,7 +273,7 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
         <a class="btn btn-secondary" href="<?= url('/browse') ?>">Clear filters</a>
       </div>
     <?php else: ?>
-      <div class="listing-grid">
+      <div class="listing-grid" data-listing-grid>
         <?php foreach ($listings as $item): ?>
           <?php View::partial('partials.listing_card', ['item' => $item]); ?>
         <?php endforeach; ?>

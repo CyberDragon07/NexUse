@@ -705,6 +705,7 @@ textarea.has-error { border-color: var(--red); }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  white-space: nowrap;
   gap: 8px;
   margin-top: auto;
   padding-top: 9px;
@@ -2623,3 +2624,212 @@ a.notif-toggle:hover { text-decoration: none; }
 
 
 /* ==========================================================================
+   27. Browse — category rail, results toolbar, richer cards, list view
+   ========================================================================== */
+
+/* -------------------------------------------------- category rail ------- */
+/* One row of categories under the type tabs. It scrolls sideways rather than
+   wrapping to three lines on a narrow screen. */
+.cat-rail {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.cat-pill {
+  flex: none;
+  padding: 6px 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.cat-pill:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+  text-decoration: none;
+}
+.cat-pill.is-on {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  font-weight: 550;
+}
+
+/* ------------------------------------------------ results toolbar ------- */
+.browse-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+}
+.browse-toolbar .result-count { margin-right: auto; }
+
+.result-page {
+  margin-left: 8px;
+  padding-left: 9px;
+  border-left: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Hidden unless the script is running, since it is the script that switches
+   the layout and remembers the choice — and hidden on a narrow screen, where
+   rows and the grid come out the same. */
+.view-toggle { display: none; }
+@media (min-width: 620px) {
+html.js .view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+}
+
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.view-toggle button svg { width: 15px; height: 15px; }
+.view-toggle button:hover { color: var(--ink-2); }
+.view-toggle button.is-on { background: var(--blue-soft); color: var(--blue); }
+
+/* ------------------------------------------------------ richer cards ---- */
+/* Category and age above the title: what it is and how fresh it is, which is
+   what a buyer scans for after the picture. */
+.listing-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+/* On a narrow card the category gives way before the age does. */
+.kicker-cat {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kicker-age { flex: none; }
+.kicker-age::before { content: "·"; margin-right: 7px; }
+
+.listing-owner {
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* An item with an accepted request is still worth showing — someone may want to
+   queue behind it — but it says so on the picture. */
+.reserved-flag {
+  position: absolute;
+  left: 0;
+  bottom: 10px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 0 999px 999px 0;
+  background: var(--amber);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+.listing-card.is-reserved .listing-thumb img { opacity: .82; }
+
+/* -------------------------------------------------------- list view ---- */
+/* The same cards, laid out as rows: a wider picture on the left, the text and
+   the price beside it. Only the grid container changes. */
+@media (min-width: 620px) {
+  .listing-grid.is-list { display: block; }
+
+  .listing-grid.is-list .listing-card {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    margin-bottom: 12px;
+  }
+  .listing-grid.is-list .listing-card:hover { transform: none; }
+
+  .listing-grid.is-list .listing-thumb { aspect-ratio: auto; height: 100%; min-height: 152px; }
+
+  /* Taken out of the flow, so a tall photo fills the row instead of setting
+     its height — otherwise a portrait picture stretches the whole row. */
+  .listing-grid.is-list .listing-thumb img { position: absolute; inset: 0; }
+
+  /* The row is as tall as its text, rather than the text being spread out to
+     fill a fixed height. */
+  .listing-grid.is-list .listing-body { padding: 15px 18px; gap: 7px; flex: none; }
+  .listing-grid.is-list .listing-meta { margin-top: 3px; }
+  .listing-grid.is-list .listing-price { font-size: 18px; }
+  .listing-grid.is-list .listing-owner { margin-top: 2px; }
+}
+
+/* ------------------------------------------------- filters on a phone --- */
+/* The panel is worth a whole screen on a desktop, where it sits beside the
+   items. On a phone it would push every item below the fold, so it folds
+   behind a button — but only when the script is there to unfold it again. */
+.filter-toggle { display: none; }
+
+@media (max-width: 899px) {
+  html.js .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+    padding: 11px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  html.js .filter-toggle svg { width: 16px; height: 16px; }
+  html.js .filter-toggle:hover { background: var(--surface-2); }
+
+  html.js .filter-aside .filter-bar { display: none; }
+  html.js .filter-aside.is-open .filter-bar { display: block; margin-top: 10px; }
+}
+
+.filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+

@@ -176,9 +176,10 @@ class Listing extends Model
     public static function recentByType(string $type, int $limit = 4): array
     {
         return Database::all(
-            "SELECT l.*, u.name AS owner_name
+            "SELECT l.*, u.name AS owner_name, c.name AS category_name
              FROM listings l
              JOIN users u ON u.user_id = l.user_id
+             LEFT JOIN categories c ON c.category_id = l.category_id
              WHERE l.listing_type = ? AND l.status = 'available' AND l.is_hidden = 0
              ORDER BY l.created_at DESC
              LIMIT " . (int) $limit,
