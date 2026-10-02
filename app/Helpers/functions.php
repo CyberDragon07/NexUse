@@ -76,6 +76,31 @@ function short_date(?string $date): string
 }
 
 /**
+ * A message's time, the way a chat app writes it: "Today 6:18 am",
+ * "Yesterday 2:26 pm", and the date as well once it is older than that.
+ */
+function chat_time(?string $datetime): string
+{
+    if (empty($datetime)) {
+        return '';
+    }
+
+    $stamp = strtotime($datetime);
+    $time  = date('g:i a', $stamp);
+    $day   = date('Y-m-d', $stamp);
+
+    if ($day === date('Y-m-d')) {
+        return 'Today ' . $time;
+    }
+
+    if ($day === date('Y-m-d', strtotime('-1 day'))) {
+        return 'Yesterday ' . $time;
+    }
+
+    return date('j M', $stamp) . ' ' . $time;
+}
+
+/**
  * Render a timestamp as a relative age, e.g. "3 days ago".
  */
 function time_ago(?string $datetime): string

@@ -1517,89 +1517,275 @@ td .sub { display: block; font-size: 12.5px; color: var(--muted); }
 }
 
 /* ------------------------------------------------------------ chat ---- */
-.chat {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  max-height: 60vh;
-  overflow-y: auto;
+/* One panel: a header bar, a scrolling canvas of bubbles, and the box you
+   write in — the shape a messaging app has. */
+.chat-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  height: calc(100vh - var(--header-h) - 150px);
+  min-height: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.chat-back {
+  display: none;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.chat-who { min-width: 0; margin-right: auto; }
+.chat-who a {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.chat-who a:hover { color: var(--blue); }
+.chat-who span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* The item being discussed stays in view: it is the reason for the thread. */
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 46%;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+.chat-item:hover { border-color: var(--blue); color: var(--blue); text-decoration: none; }
+.chat-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-item-price { font-weight: 650; white-space: nowrap; }
+.chat-item-price.free { color: var(--green); }
+
+/* The canvas. The faint grid is two repeating gradients rather than an image,
+   so it costs nothing to load. */
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--ground);
 }
 
 .chat-empty {
-  padding: 26px 20px;
+  margin: auto;
+  max-width: 420px;
+  padding: 22px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
   text-align: center;
   color: var(--muted);
   font-size: 14px;
 }
 
+/* A centred chip, like every chat app uses for a date. */
 .chat-day {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 6px 0;
-  color: var(--faint);
-  font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: .06em;
+  justify-content: center;
+  margin: 14px 0 10px;
 }
-.chat-day::before,
-.chat-day::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
+.chat-day span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 26, 34, .07);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
 }
 
-.bubble-row { display: flex; }
-.bubble-row.mine   { justify-content: flex-end; }
-.bubble-row.theirs { justify-content: flex-start; }
+.bubble-row {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+}
+.bubble-row.grouped { margin-top: 10px; }        /* same person, still talking */
+.bubble-row.mine   { align-items: flex-end; }
+.bubble-row.theirs { align-items: flex-start; }
 
 .bubble {
-  max-width: 74%;
-  padding: 9px 13px 7px;
-  border-radius: 14px;
-  font-size: 14.5px;
+  position: relative;
+  max-width: 72%;
+  padding: 13px 18px;
+  border-radius: 20px;
+  font-size: 15px;
   line-height: 1.5;
+  box-shadow: 0 6px 18px -10px rgba(20, 26, 34, .45);
 }
 
 .bubble p { margin: 0; word-wrap: break-word; overflow-wrap: anywhere; }
 
 .bubble-row.theirs .bubble {
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--ink);
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: 6px;
 }
-
 .bubble-row.mine .bubble {
   background: var(--blue);
   color: #fff;
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: 6px;
 }
 
-.bubble-meta {
-  display: block;
-  margin-top: 3px;
-  font-size: 11px;
-  opacity: .7;
+/* The pointer. A triangle in the bubble's own colour, sitting just outside the
+   bottom corner — drawn with a border trick so it needs no extra element and no
+   image. */
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
 }
-.bubble-row.mine .bubble-meta { text-align: right; }
+.bubble-row.theirs .bubble::after {
+  left: -9px;
+  border-width: 0 12px 13px 0;
+  border-color: transparent var(--surface) transparent transparent;
+}
+.bubble-row.mine .bubble::after {
+  right: -9px;
+  border-width: 0 0 13px 12px;
+  border-color: transparent transparent transparent var(--blue);
+}
+.bubble-gone::after { display: none; }
 
+/* The time, and the sender's own controls, under the bubble. */
+.bubble-stamp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 4px 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+.bubble-row.mine .bubble-stamp { flex-direction: row-reverse; }
+
+.bubble-edited { font-style: italic; }
+.ticks { letter-spacing: -2px; color: var(--faint); }
+.ticks.seen { color: var(--blue); }
+
+.bubble-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-strong);
+}
+.bubble-row.mine .bubble-tools {
+  padding: 0 8px 0 0;
+  border-left: 0;
+  border-right: 1px solid var(--border-strong);
+}
+.bubble-tools a,
+.bubble-tools button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+  cursor: pointer;
+  text-decoration: none;
+}
+.bubble-tools button { color: var(--red); }
+.bubble-tools a:hover,
+.bubble-tools button:hover { text-decoration: underline; }
+
+/* A withdrawn message keeps its place and says what happened. */
+.bubble-gone {
+  background: transparent !important;
+  color: var(--muted) !important;
+  border: 1px dashed var(--border-strong);
+  box-shadow: none;
+}
+.bubble-withdrawn { margin: 0; font-style: italic; }
+
+/* The bubble turns into a form in place while a message is being corrected. */
+.bubble-edit textarea {
+  width: 100%;
+  min-width: 260px;
+  min-height: 74px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.bubble-edit-actions { display: flex; gap: 8px; }
+
+/* The box you write in. */
 .chat-compose {
   display: flex;
-  gap: 10px;
   align-items: flex-end;
-  margin-top: 12px;
+  gap: 9px;
+  padding: 11px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex: none;
 }
 .chat-compose textarea {
   flex: 1;
-  min-height: 52px;
-  resize: vertical;
+  min-height: 44px;
+  max-height: 140px;
+  padding: 11px 16px;
+  border-radius: 22px;
+  resize: none;
+  line-height: 1.45;
 }
-.chat-compose .btn { flex: none; height: 40px; }
+
+.chat-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+.chat-send svg { width: 19px; height: 19px; margin-left: 2px; }
+.chat-send:hover { background: var(--blue-dark); transform: scale(1.04); }
+
+@media (max-width: 720px) {
+  .chat-panel { height: calc(100vh - var(--header-h) - 96px); border-radius: var(--radius); }
+  .chat-back  { display: inline-block; }
+  .chat-item  { display: none; }
+  .bubble     { max-width: 84%; }
+}
 
 /* ---------------------------------------------------- legal pages ---- */
 .legal h2 {

@@ -32,36 +32,36 @@ $ownerWord = match ($type) {
   <span><?= e($otherName) ?></span>
 </nav>
 
-<div class="card mb-2">
-  <div class="flex flex-wrap" style="justify-content:space-between;align-items:flex-start;">
-    <div class="flex">
-      <?= avatar([
-            'name'        => $otherName,
-            'avatar_path' => $isBuyer ? ($conversation['owner_avatar'] ?? null)
-                                      : ($conversation['buyer_avatar'] ?? null),
-          ]) ?>
-      <div>
-        <a href="<?= url('/users/' . $otherId) ?>" style="font-weight:600;"><?= e($otherName) ?></a>
-        <div class="small muted">
-          <?= $isBuyer ? 'The ' . e($ownerWord) : 'Interested in your item' ?>
-        </div>
-      </div>
-    </div>
-    <div class="right">
-      <span class="badge badge-<?= e($type) ?>"><?= e(listing_type_label($type)) ?></span>
-      <div class="small mt-1">
-        <a href="<?= url('/listings/' . $listingId) ?>"><?= e($conversation['listing_title']) ?></a>
-      </div>
-      <?php if (in_array($type, ['sell', 'rent'], true)): ?>
-        <div class="small muted"><?= e(money($conversation['listing_price'])) ?><?= $type === 'rent' ? ' / day' : '' ?></div>
-      <?php else: ?>
-        <div class="small" style="color:var(--green);font-weight:600;">Free</div>
-      <?php endif; ?>
-    </div>
-  </div>
-</div>
+<?php /* The thread is one panel: a header bar, the messages, and the box you
+         write in — the shape a messaging app has, rather than three cards. */ ?>
+<div class="chat-panel">
 
-<div class="chat" id="chat-scroll">
+  <header class="chat-header">
+    <a class="chat-back" href="<?= url('/messages') ?>" aria-label="Back to messages">&#8592;</a>
+
+    <?= avatar([
+          'name'        => $otherName,
+          'avatar_path' => $isBuyer ? ($conversation['owner_avatar'] ?? null)
+                                    : ($conversation['buyer_avatar'] ?? null),
+        ]) ?>
+
+    <div class="chat-who">
+      <a href="<?= url('/users/' . $otherId) ?>"><?= e($otherName) ?></a>
+      <span><?= $isBuyer ? 'The ' . e($ownerWord) : 'Interested in your item' ?></span>
+    </div>
+
+    <a class="chat-item" href="<?= url('/listings/' . $listingId) ?>">
+      <span class="badge badge-<?= e($type) ?>"><?= e(listing_type_label($type)) ?></span>
+      <span class="chat-item-title"><?= e($conversation['listing_title']) ?></span>
+      <?php if (in_array($type, ['sell', 'rent'], true)): ?>
+        <span class="chat-item-price"><?= e(money($conversation['listing_price'])) ?><?= $type === 'rent' ? ' / day' : '' ?></span>
+      <?php else: ?>
+        <span class="chat-item-price free">Free</span>
+      <?php endif; ?>
+    </a>
+  </header>
+
+  <div class="chat" id="chat-scroll">
   <?php if (empty($messages)): ?>
     <div class="chat-empty">
       <p class="mb-0">
@@ -71,11 +71,22 @@ $ownerWord = match ($type) {
       </p>
     </div>
   <?php else: ?>
-    <?php $lastDay = null; ?>
-    <?php foreach ($messages as $m): ?>
+    <?php foreach ($messages as $i => $m): ?>
       <?php
       $mine = (int) $m['sender_id'] === $me;
       $day  = date('Y-m-d', strtotime((string) $m['created_at']));
+
+      /* Consecutive messages from the same person on the same day are one
+         group: they sit close together and only the last one carries a tail
+         and a time, the way a messaging app stacks them. */
+      $previous  = $messages[$i - 1] ?? null;
+      $next      = $messages[$i + 1] ?? null;
+      $sameAsPrev = $previous !== null
+          && (int) $previous['sender_id'] === (int) $m['sender_id']
+          && date('Y-m-d', strtotime((string) $previous['created_at'])) === $day;
+      $sameAsNext = $next !== null
+          && (int) $next['sender_id'] === (int) $m['sender_id']
+          && date('Y-m-d', strtotime((string) $next['created_at'])) === $day;
       ?>
 
       <?php
@@ -151,21 +162,21 @@ $ownerWord = match ($type) {
         </div>
       </div>
     <?php endforeach; ?>
-  <?php endif; ?>
+    <?php endif; ?>
+  </div>
+
+  <form method="post" action="<?= url('/messages/' . $cid) ?>" class="chat-compose">
+    <?= csrf_field() ?>
+    <label class="sr-only" for="chat-body">Write a message</label>
+    <textarea id="chat-body" name="body" rows="1" maxlength="<?= Message::MAX_LENGTH ?>"
+              placeholder="Message <?= e(explode(' ', $otherName)[0]) ?>…" required></textarea>
+    <button type="submit" class="chat-send" aria-label="Send">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15.6 12 3.4 13.9z"/>
+      </svg>
+    </button>
+  </form>
 </div>
-
-<form method="post" action="<?= url('/messages/' . $cid) ?>" class="chat-compose">
-  <?= csrf_field() ?>
-  <textarea name="body" rows="2" maxlength="<?= Message::MAX_LENGTH ?>"
-            placeholder="Write a message to <?= e(explode(' ', $otherName)[0]) ?>…" required></textarea>
-  <button type="submit" class="btn">Send</button>
-</form>
-
-<p class="small muted center mt-2">
-  NexUse never asks for payment details. Arrange money and handover directly, and
-  <a href="<?= url('/complaints/report?user=' . $otherId . '&listing=' . $listingId) ?>">report a problem</a>
-  if something goes wrong.
-</p>
 
 <?php if ($isBuyer && $conversation['listing_status'] === 'available'): ?>
   <div class="card mt-2 center">
