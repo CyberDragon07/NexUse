@@ -13,6 +13,12 @@ use App\Core\View;
 <div class="auth-split auth-form-right">
 
 <div class="auth-form">
+
+<div class="auth-intro">
+  <h1>Let's get you started</h1>
+  <p>One account covers everything — selling, renting, borrowing and donating.</p>
+</div>
+
 <div class="card">
 
   <?php if (isset($errors['form'])): ?>

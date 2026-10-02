@@ -835,16 +835,20 @@ textarea.has-error { border-color: var(--red); }
 
 
 /* ------------------------------------------------------------ 9. Tables -- */
+/* The rows carry their own outline now, so the wrapper is only there to let a
+   wide table scroll sideways. */
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 0 1px 2px;
 }
 
+/* Rows are separated strips rather than lines in a block: `separate` with a
+   vertical border-spacing puts a gap between them, and the first and last cell
+   in each row carry the rounded corners, since a <tr> cannot have a radius. */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 6px;
   font-size: 14px;
 }
 
@@ -860,16 +864,30 @@ thead th {
   color: var(--muted);
   white-space: nowrap;
 }
+thead th:first-child { border-top-left-radius: var(--radius); }
+thead th:last-child  { border-top-right-radius: var(--radius); }
 
 tbody td {
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--border);
+  padding: 13px 15px;
   vertical-align: middle;
   color: var(--ink-2);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+tbody td:first-child {
+  border-left: 1px solid var(--border);
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+tbody td:last-child {
+  border-right: 1px solid var(--border);
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #FAFBFD; }
+tbody tr:hover td {
+  background: #F7FAFF;
+  border-color: var(--border-strong);
+}
 
 td strong, td .primary { color: var(--ink); font-weight: 600; }
 td .sub { display: block; font-size: 12.5px; color: var(--muted); }
@@ -2850,5 +2868,21 @@ html.js .view-toggle {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* --------------------------------------------- sign in and sign up titles -- */
+/* The page says what it is above the card, rather than inside its head: the
+   form then starts with a field instead of a second heading. */
+.auth-intro { margin-bottom: 16px; }
+.auth-intro h1 {
+  margin: 0 0 6px;
+  font-size: 27px;
+  letter-spacing: -.02em;
+}
+.auth-intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.55;
 }
 

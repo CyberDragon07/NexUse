@@ -13,8 +13,13 @@ use App\Core\View;
 <div class="auth-split auth-form-left">
 
 <div class="auth-form">
+
+<div class="auth-intro">
+  <h1>Welcome back</h1>
+  <p>Sign in to pick up where you left off — your listings, requests and messages are waiting.</p>
+</div>
+
 <div class="card">
-  <div class="card-head"><h1 style="font-size:21px;margin:0;">Sign in to NexUse</h1></div>
 
   <?php if (isset($errors['form'])): ?>
     <div class="alert alert-error"><span><?= e($errors['form']) ?></span></div>
