@@ -171,18 +171,18 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
         </div>
       </div>
 
-      <?php /* For rentals and loans: only what is free for the whole period. */ ?>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="from">Free from</label>
-          <input type="date" id="from" name="from" min="<?= date('Y-m-d') ?>" value="<?= e($filters['from']) ?>">
-        </div>
-        <div class="form-group">
-          <label for="to">until</label>
-          <input type="date" id="to" name="to" min="<?= date('Y-m-d') ?>" value="<?= e($filters['to']) ?>">
-        </div>
+      <?php /* For rentals and loans: only what is free for the whole period.
+               Stacked, one under the other: side by side, the sidebar is too
+               narrow for two date pickers. */ ?>
+      <div class="form-group">
+        <label for="from">Free from</label>
+        <input type="date" id="from" name="from" min="<?= date('Y-m-d') ?>" value="<?= e($filters['from']) ?>">
       </div>
-      <p class="field-hint" style="margin-top:-6px;">Shows only rentals and loans with nothing booked on those dates.</p>
+      <div class="form-group">
+        <label for="to">Until</label>
+        <input type="date" id="to" name="to" min="<?= date('Y-m-d') ?>" value="<?= e($filters['to']) ?>">
+      </div>
+      <p class="field-hint" style="margin:-6px 0 14px;">Shows only rentals and loans with nothing booked on those dates.</p>
 
       <div class="btn-row">
         <button type="submit" class="btn btn-sm">Apply filters</button>
