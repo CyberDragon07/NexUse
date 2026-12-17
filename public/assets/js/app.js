@@ -659,6 +659,151 @@
     if (window.location.hash === '#' + id) open(null);
   }
 
+  /* ------------------------------------------------ category dialogs -- */
+  /* Admin › Categories. Rename fills one shared dialog from the JSON the page
+     carries, so no reload; both dialogs preview the slug and say at once when
+     a name is already taken — the same rules the server applies. */
+  function initCategoryDialogs() {
+    var dataEl = document.getElementById('category-data');
+    var edit   = document.getElementById('category-edit');
+    var add    = document.getElementById('category-add');
+    if (!dataEl || !edit || !add || !edit.nexuseOpen) return;
+
+    var categories = JSON.parse(dataEl.textContent).categories || {};
+    var editingId  = null;
+
+    function slugify(value) {
+      return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
+    function takenBy(slug, ignoreId) {
+      for (var id in categories) {
+        if (Object.prototype.hasOwnProperty.call(categories, id)
+            && categories[id].slug === slug && Number(id) !== ignoreId) {
+          return categories[id];
+        }
+      }
+      return null;
+    }
+
+    function focusName(modal) {
+      setTimeout(function () {
+        var input = modal.querySelector('[data-cat-name]');
+        if (input) { input.focus(); input.select(); }
+      }, 30);
+    }
+
+    /* Checks the name while typing. isEdit: compare with the current name. */
+    function wire(modal, isEdit) {
+      var input   = modal.querySelector('[data-cat-name]');
+      var warning = modal.querySelector('[data-cat-warning]');
+      var preview = modal.querySelector('[data-cat-slug-new]');
+      var submit  = modal.querySelector('[type="submit"]');
+
+      function check() {
+        var name = input.value.trim();
+        var slug = slugify(name);
+        var message = '';
+        var current = isEdit && editingId !== null ? categories[editingId] : null;
+        var clash = slug ? takenBy(slug, isEdit ? editingId : -1) : null;
+
+        if (name !== '' && slug === '') {
+          message = 'Use at least one letter or number.';
+        } else if (clash) {
+          message = '“' + clash.name + '” already uses that name.';
+        }
+
+        preview.textContent = slug || '—';
+        warning.textContent = message;
+        warning.hidden = message === '';
+        input.classList.toggle('has-error', message !== '');
+        submit.disabled = message !== '' || name === '' || (current !== null && name === current.name);
+      }
+
+      input.addEventListener('input', check);
+      modal.nexuseCheck = check;
+      return check;
+    }
+
+    var checkAdd  = wire(add, false);
+    var checkEdit = wire(edit, true);
+
+    function fill(id) {
+      var c = categories[id];
+      if (!c) return false;
+      editingId = Number(id);
+
+      edit.querySelectorAll('[data-cat]').forEach(function (element) {
+        element.textContent = c[element.getAttribute('data-cat')];
+      });
+      edit.querySelectorAll('[data-cat-href]').forEach(function (element) {
+        element.setAttribute('href', c[element.getAttribute('data-cat-href')] || '#');
+      });
+      edit.querySelectorAll('[data-cat-when-set]').forEach(function (element) {
+        element.hidden = !c[element.getAttribute('data-cat-when-set')];
+      });
+      edit.querySelectorAll('[data-cat-when-empty]').forEach(function (element) {
+        element.hidden = !!c[element.getAttribute('data-cat-when-empty')];
+      });
+
+      edit.querySelector('[data-cat-form]').setAttribute('action', c.update_url);
+      edit.querySelector('[data-cat-name]').value = c.name;
+      checkEdit();
+      return true;
+    }
+
+    document.querySelectorAll('[data-category-edit]').forEach(function (trigger) {
+      trigger.addEventListener('click', function (event) {
+        if (!fill(trigger.getAttribute('data-category-edit'))) return;
+        event.preventDefault();
+        edit.nexuseOpen(trigger);
+        focusName(edit);
+      });
+    });
+
+    document.querySelectorAll('[data-modal-open="category-add"]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        checkAdd();
+        focusName(add);
+      });
+    });
+
+    /* Back from the server with an error: the dialog opened itself from the
+       #hash. Keep the server's message, and put the cursor in the field. */
+    var editMatch = /[?&]edit=(\d+)/.exec(window.location.search);
+    if (editMatch && categories[editMatch[1]]) {
+      editingId = Number(editMatch[1]);
+    }
+    if (window.location.hash === '#category-edit' && editingId !== null) {
+      var serverName = edit.querySelector('[data-cat-name]').value;
+      fill(editingId);
+      edit.querySelector('[data-cat-name]').value = serverName;
+      var serverError = edit.querySelector('[data-cat-warning]').textContent;
+      checkEdit();
+      if (serverError && edit.querySelector('[data-cat-warning]').hidden) {
+        edit.querySelector('[data-cat-warning]').textContent = serverError;
+        edit.querySelector('[data-cat-warning]').hidden = false;
+      }
+      focusName(edit);
+    } else if (window.location.hash === '#category-add') {
+      var addError = add.querySelector('[data-cat-warning]').textContent;
+      checkAdd();
+      if (addError && add.querySelector('[data-cat-warning]').hidden) {
+        add.querySelector('[data-cat-warning]').textContent = addError;
+        add.querySelector('[data-cat-warning]').hidden = false;
+        add.querySelector('[type="submit"]').disabled = false;
+      }
+      focusName(add);
+    }
+
+    /* Clear the ?edit= the no-JavaScript route left in the address. */
+    edit.addEventListener('nexuse:closed', function () {
+      if (/[?&]edit=/.test(window.location.search)) {
+        history.replaceState(null, '', window.location.pathname);
+      }
+    });
+  }
+
   /* A Copy button beside each bank detail in the donation dialog. Built here,
      not in the HTML, so there is no dead button when scripting is off. */
   function initCopyButtons() {
@@ -936,6 +1081,7 @@
     initAvatarPreview();
     initModals();
     initConfirms();          /* after initModals(): it drives one of them */
+    initCategoryDialogs();   /* after initModals(): it opens the rename one */
     initCopyButtons();
     initGallery();
     initListingTypeFields();
