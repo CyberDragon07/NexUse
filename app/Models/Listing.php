@@ -22,6 +22,59 @@ class Listing extends Model
     public const CONDITIONS = ['new', 'like_new', 'good', 'fair', 'poor'];
     public const STATUSES   = ['available', 'reserved', 'completed', 'removed'];
 
+    /** How old the item is. Keys match the item_age enum. */
+    public const AGES = [
+        'under_6m' => 'Less than 6 months',
+        '6_12m'    => '6–12 months',
+        '1_2y'     => '1–2 years',
+        '2_5y'     => '2–5 years',
+        'over_5y'  => 'More than 5 years',
+    ];
+
+    /** How much it has been used. Keys match the usage_level enum. */
+    public const USAGE = [
+        'unused'  => 'Never used',
+        'light'   => 'Light use',
+        'regular' => 'Regular use',
+        'heavy'   => 'Heavy use',
+    ];
+
+    /**
+     * The moderation states a member may see. 'flagged' stays public while an
+     * administrator looks; 'held' and 'rejected' do not.
+     */
+    public const PUBLIC_MODERATION = "('clear', 'flagged')";
+
+    /**
+     * The owner's account is not deactivated. A deactivated member's listings
+     * are kept but shown to nobody until the account is active again.
+     * Expects the listings table aliased as l.
+     */
+    public const OWNER_ACTIVE = "l.user_id IN (SELECT ua.user_id FROM users ua WHERE ua.status = 'active')";
+
+    /**
+     * May members other than the owner see this listing and act on it?
+     * Not hidden, past moderation, and its owner's account is active.
+     *
+     * @param array<string, mixed> $listing
+     */
+    public static function isPublic(array $listing): bool
+    {
+        return (int) ($listing['is_hidden'] ?? 0) === 0
+            && self::passedModeration($listing)
+            && Database::value('SELECT status FROM users WHERE user_id = ?', [(int) $listing['user_id']]) === 'active';
+    }
+
+    /**
+     * Has this listing passed the content filter (or an administrator)?
+     *
+     * @param array<string, mixed> $listing
+     */
+    public static function passedModeration(array $listing): bool
+    {
+        return in_array($listing['moderation_status'] ?? 'clear', ['clear', 'flagged'], true);
+    }
+
     /**
      * One listing joined with its owner and category.
      *
@@ -32,7 +85,7 @@ class Listing extends Model
         return Database::one(
             'SELECT l.*,
                     u.name AS owner_name, u.city AS owner_city, u.created_at AS owner_since,
-                    u.avatar_path AS owner_avatar,
+                    u.avatar_path AS owner_avatar, u.email_verified_at AS owner_verified_at,
                     c.name AS category_name
              FROM listings l
              JOIN users u ON u.user_id = l.user_id
@@ -52,7 +105,8 @@ class Listing extends Model
     {
         // A hidden listing belongs to its owner alone: it never appears in Browse,
         // search results, the home page or the related-items strip.
-        $where  = ["l.status IN ('available', 'reserved')", 'l.is_hidden = 0'];
+        $where  = ["l.status IN ('available', 'reserved')", 'l.is_hidden = 0',
+                   'l.moderation_status IN ' . self::PUBLIC_MODERATION, self::OWNER_ACTIVE];
         $params = [];
 
         if (!empty($filters['keyword'])) {
@@ -94,6 +148,12 @@ class Listing extends Model
             $params[] = (float) $filters['max_price'];
         }
 
+        // Free for the whole of these dates (rentals and loans only).
+        if (!empty($filters['from']) && !empty($filters['to'])) {
+            $where[] = '(' . Availability::FREE_BETWEEN_SQL . ')';
+            array_push($params, $filters['to'], $filters['from'], $filters['from'], $filters['to']);
+        }
+
         // "New or used" — the coarse version of item_condition that buyers ask for.
         if (($filters['newness'] ?? '') === 'new') {
             $where[] = "l.item_condition = 'new'";
@@ -119,6 +179,8 @@ class Listing extends Model
             'price_high' => 'l.price DESC',
             'title'      => 'l.title ASC',
             'oldest'     => 'l.created_at ASC',
+            // Best-rated owners first; owners with no reviews yet go last.
+            'rating'     => 'owner_rating IS NULL, owner_rating DESC, l.created_at DESC',
             default      => 'l.created_at DESC',
         };
 
@@ -129,10 +191,12 @@ class Listing extends Model
 
         // Only bind the relevance expression when it is actually ordered on,
         // so the ordinary sorts keep their simple parameter list.
-        $select = 'l.*, u.name AS owner_name, c.name AS category_name';
+        $select = 'l.*, u.name AS owner_name, c.name AS category_name,
+                   (SELECT AVG(rv.rating) FROM reviews rv WHERE rv.reviewee_id = l.user_id) AS owner_rating';
 
         if (str_starts_with($order, 'title_hit')) {
             $select   = "l.*, u.name AS owner_name, c.name AS category_name,
+                         (SELECT AVG(rv.rating) FROM reviews rv WHERE rv.reviewee_id = l.user_id) AS owner_rating,
                          (l.title LIKE ?) AS title_hit";
             $params   = array_merge(['%' . $filters['keyword'] . '%'], $params);
         }
@@ -181,6 +245,8 @@ class Listing extends Model
              JOIN users u ON u.user_id = l.user_id
              LEFT JOIN categories c ON c.category_id = l.category_id
              WHERE l.listing_type = ? AND l.status = 'available' AND l.is_hidden = 0
+               AND l.moderation_status IN " . self::PUBLIC_MODERATION . "
+               AND " . self::OWNER_ACTIVE . "
              ORDER BY l.created_at DESC
              LIMIT " . (int) $limit,
             [$type]
@@ -192,10 +258,16 @@ class Listing extends Model
      *
      * @return list<array<string, mixed>>
      */
-    public static function forUser(int $userId, string $status = ''): array
+    public static function forUser(int $userId, string $status = '', bool $publicOnly = false): array
     {
         $where  = 'l.user_id = ?';
         $params = [$userId];
+
+        // What somebody else may see on this member's profile.
+        if ($publicOnly) {
+            $where .= ' AND l.is_hidden = 0 AND l.moderation_status IN ' . self::PUBLIC_MODERATION
+                    . ' AND ' . self::OWNER_ACTIVE;
+        }
 
         if ($status === 'hidden') {
             $where .= ' AND l.is_hidden = 1';
@@ -227,6 +299,8 @@ class Listing extends Model
         return Database::all(
             "SELECT l.* FROM listings l
              WHERE l.user_id = ? AND l.listing_id <> ? AND l.status = 'available'
+               AND l.is_hidden = 0 AND l.moderation_status IN " . self::PUBLIC_MODERATION . "
+               AND " . self::OWNER_ACTIVE . "
              ORDER BY l.created_at DESC
              LIMIT " . (int) $limit,
             [$ownerId, $excludeListingId]
@@ -264,6 +338,8 @@ class Listing extends Model
              WHERE l.listing_id <> ?
                AND l.status = 'available'
                AND l.is_hidden = 0
+               AND l.moderation_status IN " . self::PUBLIC_MODERATION . "
+               AND " . self::OWNER_ACTIVE . "
              ORDER BY relevance DESC, l.created_at DESC
              LIMIT " . (int) $limit,
             [
@@ -326,5 +402,28 @@ class Listing extends Model
              ORDER BY l.created_at DESC
              LIMIT ' . (int) $limit
         );
+    }
+
+    /**
+     * Listings waiting for an administrator: held ones first, because those
+     * are off the site until somebody decides.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function moderationQueue(): array
+    {
+        return Database::all(
+            "SELECT l.*, u.name AS owner_name, u.email AS owner_email, c.name AS category_name
+             FROM listings l
+             JOIN users u ON u.user_id = l.user_id
+             LEFT JOIN categories c ON c.category_id = l.category_id
+             WHERE l.moderation_status IN ('held', 'flagged')
+             ORDER BY l.moderation_status = 'held' DESC, l.flagged_at DESC"
+        );
+    }
+
+    public static function moderationCount(): int
+    {
+        return self::count("moderation_status IN ('held', 'flagged')");
     }
 }

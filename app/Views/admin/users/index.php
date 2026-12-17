@@ -49,7 +49,7 @@ use App\Core\View;
           <select id="status" name="status" data-auto-submit>
             <option value="">Any status</option>
             <option value="active"    <?= $status === 'active' ? 'selected' : '' ?>>Active</option>
-            <option value="suspended" <?= $status === 'suspended' ? 'selected' : '' ?>>Suspended</option>
+            <option value="suspended" <?= $status === 'suspended' ? 'selected' : '' ?>>Deactivated</option>
           </select>
         </div>
       </div>
@@ -80,26 +80,24 @@ use App\Core\View;
                   <div class="flex gap-sm">
                     <?= avatar($u, 'avatar-sm') ?>
                     <div style="min-width:0;">
-                      <a href="<?= url('/users/' . $uid) ?>" class="primary"><?= e($u['name']) ?></a>
+                      <a href="<?= url('/admin/users/' . $uid) ?>" class="primary"><?= e($u['name']) ?></a>
                       <span class="sub"><?= e($u['email']) ?></span>
                     </div>
                   </div>
                 </td>
                 <td><span class="badge badge-<?= e($u['role']) ?>"><?= e(ucfirst((string) $u['role'])) ?></span></td>
-                <td><span class="badge badge-<?= e($u['status']) ?>"><?= e(ucfirst((string) $u['status'])) ?></span></td>
+                <td>
+                  <span class="badge badge-<?= e($u['status']) ?>"><?= $u['status'] === 'suspended' ? 'Deactivated' : 'Active' ?></span>
+                  <?php if ($u['status'] === 'suspended'): ?>
+                    <span class="sub"><?= $u['suspended_until'] ? 'until ' . e(short_date((string) $u['suspended_until'])) : 'until lifted' ?></span>
+                  <?php endif; ?>
+                </td>
                 <td class="num"><?= (int) $u['listing_count'] ?></td>
                 <td class="num"><?= (int) $u['request_count'] ?></td>
                 <td class="small muted nowrap"><?= e(short_date((string) $u['created_at'])) ?></td>
                 <td>
                   <div class="table-actions">
-                    <a class="btn btn-secondary btn-sm" href="<?= url('/admin/users/' . $uid . '/edit') ?>">Edit</a>
-                    <?php if (!is_admin() || auth_id() !== $uid): ?>
-                      <form method="post" action="<?= url('/admin/users/' . $uid . '/delete') ?>"
-                            data-confirm="Delete <?= e($u['name']) ?> and everything they posted? This cannot be undone.">
-                        <?= csrf_field() ?>
-                        <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red);">Delete</button>
-                      </form>
-                    <?php endif; ?>
+                    <a class="btn btn-secondary btn-sm" href="<?= url('/admin/users/' . $uid) ?>">View</a>
                   </div>
                 </td>
               </tr>

@@ -439,3 +439,149 @@ function donation_details(): array
 
     return $details + ['is_placeholder' => false];
 }
+
+/* ------------------------------------------- listing quality and trust --- */
+
+/**
+ * A full address, scheme and host included, for links that leave the site —
+ * an email cannot use a relative path.
+ *
+ * Uses `app_url` from the configuration when it is set, which is the only way
+ * that works from cron.php, where there is no incoming request to read.
+ */
+function absolute_url(string $path = ''): string
+{
+    $configured = rtrim((string) Config::get('app_url', ''), '/');
+
+    if ($configured !== '') {
+        return $configured . '/' . ltrim($path, '/');
+    }
+
+    $https  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    $host   = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost:8000');
+
+    return ($https ? 'https' : 'http') . '://' . $host . url($path);
+}
+
+/**
+ * Human label for how old an item is.
+ */
+function item_age_label(?string $age): string
+{
+    return [
+        'under_6m' => 'Less than 6 months',
+        '6_12m'    => '6–12 months',
+        '1_2y'     => '1–2 years',
+        '2_5y'     => '2–5 years',
+        'over_5y'  => 'More than 5 years',
+    ][(string) $age] ?? 'Not stated';
+}
+
+/**
+ * Human label for how much an item has been used.
+ */
+function usage_label(?string $usage): string
+{
+    return [
+        'unused'  => 'Never used',
+        'light'   => 'Light use',
+        'regular' => 'Regular use',
+        'heavy'   => 'Heavy use',
+    ][(string) $usage] ?? 'Not stated';
+}
+
+/**
+ * What each condition grade means, so "Good" means the same thing to the
+ * person listing and the person reading.
+ */
+function condition_meaning(string $condition): string
+{
+    return [
+        'new'      => 'Unused, in its original packaging.',
+        'like_new' => 'Used briefly. No visible wear.',
+        'good'     => 'Normal signs of use. Works fully.',
+        'fair'     => 'Visible wear or minor faults. Still works.',
+        'poor'     => 'Heavy wear or faults. May need repair.',
+    ][$condition] ?? '';
+}
+
+/**
+ * The one-line condition summary shown on every listing card, e.g.
+ * "Good · 1–2 years · light use".
+ *
+ * @param array<string, mixed> $listing
+ */
+function condition_summary(array $listing): string
+{
+    $parts = [condition_label((string) ($listing['item_condition'] ?? 'good'))];
+
+    if (!empty($listing['item_age'])) {
+        $parts[] = item_age_label((string) $listing['item_age']);
+    }
+
+    if (!empty($listing['usage_level'])) {
+        $parts[] = mb_strtolower(usage_label((string) $listing['usage_level']));
+    }
+
+    return implode(' · ', $parts);
+}
+
+/**
+ * Has this member confirmed their email address?
+ *
+ * @param array<string, mixed>|null $user
+ */
+function is_verified(?array $user): bool
+{
+    return $user !== null && !empty($user['email_verified_at']);
+}
+
+/**
+ * What a deactivated member is told when they try to sign in, with the date
+ * it ends if there is one.
+ *
+ * @param array<string, mixed> $user
+ */
+function deactivated_message(array $user): string
+{
+    if (!empty($user['suspended_until'])) {
+        return 'This account is temporarily deactivated until '
+            . date('j M Y, g:i a', (int) strtotime((string) $user['suspended_until']))
+            . '. The reason was sent to your email address.';
+    }
+
+    return 'This account is temporarily deactivated. The reason was sent to your email address; '
+        . 'reply to it if you think this is a mistake.';
+}
+
+/* ------------------------------------------ request management round ----- */
+
+/**
+ * What a request's status is called on screen, and the badge it wears.
+ *
+ * Two stored statuses read as "Cancelled": the requester withdrawing, and the
+ * owner calling off one they had accepted. An accepted rental past its return
+ * date reads as "Overdue", which is what both people need to see first.
+ *
+ * @param  array<string, mixed> $request
+ * @return array{0: string, 1: string} [label, badge class suffix]
+ */
+function request_status(array $request): array
+{
+    $status = (string) ($request['status'] ?? 'pending');
+
+    if ($status === 'accepted' && in_array($request['reminder_stage'] ?? 'none', ['overdue', 'escalated'], true)) {
+        return ['Overdue', 'rejected'];
+    }
+
+    return match ($status) {
+        'pending'   => ['Pending', 'pending'],
+        'accepted'  => ['Accepted', 'accepted'],
+        'rejected'  => ['Rejected', 'rejected'],
+        'withdrawn' => ['Cancelled by requester', 'withdrawn'],
+        'cancelled' => ['Cancelled by owner', 'withdrawn'],
+        'completed' => ['Completed', 'completed'],
+        'expired'   => ['Expired', 'withdrawn'],
+        default     => [ucfirst($status), $status],
+    };
+}

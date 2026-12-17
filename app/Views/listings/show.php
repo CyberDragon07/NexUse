@@ -10,6 +10,8 @@
  * @var bool                              $isOwner
  * @var array<string, mixed>|null         $existingRequest
  * @var list<array<string, mixed>>        $otherListings, $relatedListings
+ * @var array<string, mixed>|null         $calendar      Rentals and loans only
+ * @var array<string, string>             $requestErrors From a rejected request form
  */
 
 use App\Core\View;
@@ -43,6 +45,32 @@ $condition = (string) $listing['item_condition'];
   </div>
 <?php endif; ?>
 
+<?php $moderation = (string) ($listing['moderation_status'] ?? 'clear'); ?>
+<?php if (in_array($moderation, ['held', 'rejected'], true)): ?>
+  <div class="alert alert-warning">
+    <span>
+      <?php if ($moderation === 'held'): ?>
+        <strong>Waiting for review.</strong> Something in this listing matched NexUse's list of
+        items that are not normally allowed, so it is not in Browse yet. An administrator will
+        approve or reject it.
+      <?php else: ?>
+        <strong>Rejected by an administrator.</strong> This listing is not shown to other members.
+      <?php endif; ?>
+      <?php if (!empty($listing['moderation_note'])): ?>
+        <br><span class="small"><?= e((string) $listing['moderation_note']) ?></span>
+      <?php endif; ?>
+    </span>
+    <?php if ($isOwner): ?>
+      <a class="btn btn-sm" href="<?= url('/listings/' . $id . '/edit') ?>">Edit listing</a>
+    <?php endif; ?>
+  </div>
+<?php elseif ($moderation === 'flagged' && is_admin()): ?>
+  <div class="alert alert-info">
+    <span><strong>Flagged for a look.</strong> <?= e((string) ($listing['moderation_note'] ?? '')) ?></span>
+    <a class="btn btn-sm" href="<?= url('/admin/moderation') ?>">Review queue</a>
+  </div>
+<?php endif; ?>
+
 <div class="listing-detail">
 
   <div>
@@ -67,6 +95,77 @@ $condition = (string) $listing['item_condition'];
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
+
+    <?php if ($calendar !== null): ?>
+      <?php /* The availability calendar. Drawn by app.js from the data below;
+               without JavaScript the plain list underneath says the same. */ ?>
+      <div class="card mt-3" id="availability">
+        <h3>Availability</h3>
+        <div class="calendar" data-calendar></div>
+        <script type="application/json" data-calendar-data><?= json_encode($calendar, JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+        <div class="cal-legend small">
+          <span><i class="cal-key cal-free"></i> Available</span>
+          <span><i class="cal-key cal-booked"></i> Booked</span>
+          <span><i class="cal-key cal-off"></i> Not offered</span>
+          <span><i class="cal-key cal-pick"></i> Your dates</span>
+        </div>
+        <noscript>
+          <p class="small mb-1"><strong>Offered:</strong>
+            <?= empty($calendar['periods']) ? 'any date' : e(implode(', ', array_map(
+                static fn (array $p): string => short_date((string) $p['start']) . ' – ' . short_date((string) $p['end']),
+                $calendar['periods']
+            ))) ?></p>
+          <p class="small mb-0"><strong>Booked:</strong>
+            <?= empty($calendar['booked']) ? 'nothing yet' : e(implode(', ', array_map(
+                static fn (array $b): string => short_date((string) $b['start']) . ' – ' . short_date((string) $b['end']),
+                $calendar['booked']
+            ))) ?></p>
+        </noscript>
+      </div>
+    <?php endif; ?>
+
+    <?php /* The condition report: the same five facts on every listing, in the
+             same order, so two items can be compared without reading two essays. */ ?>
+    <div class="card mt-3 condition-report">
+      <h3>Condition report</h3>
+
+      <div class="condition-grade condition-grade-<?= e($condition) ?>">
+        <strong><?= e(condition_label($condition)) ?></strong>
+        <span><?= e(condition_meaning($condition)) ?></span>
+      </div>
+
+      <dl class="condition-facts">
+        <div><dt>Age</dt><dd><?= e(item_age_label($listing['item_age'] ?? null)) ?></dd></div>
+        <div><dt>Usage</dt><dd><?= e(usage_label($listing['usage_level'] ?? null)) ?></dd></div>
+        <div>
+          <dt>Warranty</dt>
+          <dd><?= !empty($listing['warranty_info']) ? e((string) $listing['warranty_info']) : 'None stated' ?></dd>
+        </div>
+        <div>
+          <dt>Proof of purchase</dt>
+          <dd>
+            <?php if (!empty($listing['proof_path'])): ?>
+              <span class="proof-badge">✓ Provided</span>
+              <?php if ($isOwner || is_admin()): ?>
+                <a class="small" href="<?= url((string) $listing['proof_path']) ?>" target="_blank" rel="noopener">view</a>
+                <span class="small muted">(only you<?= $isOwner ? '' : ', the owner,' ?> and admins see this)</span>
+              <?php endif; ?>
+            <?php else: ?>
+              Not provided
+            <?php endif; ?>
+          </dd>
+        </div>
+      </dl>
+
+      <div class="condition-defects">
+        <h4>Existing defects</h4>
+        <?php if (!empty($listing['defects'])): ?>
+          <p><?= e((string) $listing['defects']) ?></p>
+        <?php else: ?>
+          <p class="muted">Not stated. This listing was posted before NexUse asked for defects. Ask the owner before you commit.</p>
+        <?php endif; ?>
+      </div>
+    </div>
 
     <div class="card mt-3">
       <h3>Description</h3>
@@ -142,17 +241,54 @@ $condition = (string) $listing['item_condition'];
         </p>
 
       <?php else: ?>
-        <a class="btn btn-block btn-lg" href="<?= url('/requests/send/' . $id) ?>">
-          <?= match ($type) {
-              'sell'  => 'Request to buy',
-              'rent'  => 'Request to rent',
-              'share' => 'Ask to borrow',
-              default => 'Request this donation',
-          } ?>
-        </a>
-        <p class="small muted center mt-1 mb-0">
-          The owner accepts or declines — nothing is automatic.
-        </p>
+        <?php /* One click makes the request: no second page. The owner is
+                 notified straight away, and decides — nothing is accepted
+                 automatically. */ ?>
+        <form method="post" action="<?= url('/requests/send/' . $id) ?>" id="request" class="request-inline"
+              <?= $calendar !== null ? 'data-request-dates data-check-url="' . e(url('/listings/' . $id . '/availability')) . '"' : '' ?>>
+          <?= csrf_field() ?>
+          <input type="hidden" name="origin" value="listing">
+
+          <?php if (!empty($requestErrors)): ?>
+            <div class="alert alert-error"><span><?= e(implode(' ', $requestErrors)) ?></span></div>
+          <?php endif; ?>
+
+          <?php if ($calendar !== null): ?>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="start_date">From</label>
+                <input type="date" id="start_date" name="start_date" min="<?= date('Y-m-d') ?>"
+                       value="<?= e(old('start_date')) ?>" required data-cal-start>
+              </div>
+              <div class="form-group">
+                <label for="return_date">Return on</label>
+                <input type="date" id="return_date" name="return_date" min="<?= date('Y-m-d') ?>"
+                       value="<?= e(old('return_date')) ?>" required data-cal-end>
+              </div>
+            </div>
+            <p class="small cal-result" data-cal-result aria-live="polite">
+              Pick dates here or on the calendar to check they are free.
+            </p>
+          <?php endif; ?>
+
+          <details class="mb-1" <?= old('message') !== '' ? 'open' : '' ?>>
+            <summary class="small">Add a message <span class="muted">(optional)</span></summary>
+            <textarea name="message" maxlength="1000" style="min-height:70px;"
+                      placeholder="Introduce yourself and say when you could collect it."><?= e(old('message')) ?></textarea>
+          </details>
+
+          <button type="submit" class="btn btn-block btn-lg" data-request-submit>
+            <?= match ($type) {
+                'sell'  => 'Request to buy',
+                'rent'  => 'Request to rent',
+                'share' => 'Ask to borrow',
+                default => 'Request this donation',
+            } ?>
+          </button>
+          <p class="small muted center mt-1 mb-0">
+            The owner is notified at once and accepts or declines — nothing is automatic.
+          </p>
+        </form>
       <?php endif; ?>
 
       <?php /* Chat is open to any signed-in member who does not own the item,
@@ -182,6 +318,11 @@ $condition = (string) $listing['item_condition'];
             <span style="font-weight:600;"><?= e($listing['owner_name']) ?></span>
           <?php endif; ?>
           <div class="small muted"><?= location_or_prompt($listing['owner_city'] ?? null) ?></div>
+          <?php if (!empty($listing['owner_verified_at'])): ?>
+            <span class="verified-badge" title="This member confirmed their email address">✓ Email verified</span>
+          <?php else: ?>
+            <span class="small muted">Email not verified</span>
+          <?php endif; ?>
         </div>
       </div>
 

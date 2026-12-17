@@ -32,7 +32,7 @@ if (!empty($formWidth)) { $containerClass .= ' container-form'; }
 if (!empty($authWide))  { $containerClass .= ' container-auth'; }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-base="<?= e(rtrim(url(''), '/')) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -134,6 +134,20 @@ if (!empty($authWide))  { $containerClass .= ' container-auth'; }
 
 <main class="page">
   <div class="<?= e($containerClass) ?>">
+    <?php /* An unconfirmed address is the one thing standing between a new
+             member and posting, so it is said on every page until it is done. */ ?>
+    <?php $verifyUser = auth_user(); ?>
+    <?php if ($verifyUser !== null && $verifyUser['role'] !== 'admin' && !is_verified($verifyUser)
+              && !is_current('/email/verify')): ?>
+      <div class="alert alert-warning verify-strip">
+        <span>
+          <strong>Confirm your email address</strong> to post, request and message.
+          We sent a link to <?= e($verifyUser['email']) ?>.
+        </span>
+        <a class="btn btn-sm" href="<?= url('/email/verify') ?>">Resend or learn more</a>
+      </div>
+    <?php endif; ?>
+
     <?php foreach (Session::takeFlash() as $message): ?>
       <div class="alert alert-<?= e($message['type']) ?>">
         <span><?= e($message['message']) ?></span>

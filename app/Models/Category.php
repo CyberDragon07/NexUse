@@ -58,7 +58,9 @@ class Category extends Model
                     (SELECT COUNT(*) FROM listings l
                       WHERE l.category_id = c.category_id
                         AND l.status IN ('available', 'reserved')
-                        AND l.is_hidden = 0) AS listing_count
+                        AND l.is_hidden = 0
+                        AND l.moderation_status IN ('clear', 'flagged')
+                        AND " . Listing::OWNER_ACTIVE . ") AS listing_count
              FROM categories c
              ORDER BY listing_count DESC, c.name ASC"
         );

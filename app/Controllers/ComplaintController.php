@@ -27,6 +27,8 @@ use App\Models\Complaint;
 use App\Models\Listing;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\UserFlag;
+use App\Core\Database;
 
 class ComplaintController extends Controller
 {
@@ -105,15 +107,30 @@ class ComplaintController extends Controller
             'status'          => 'open',
         ]);
 
-        // Every administrator hears about it.
-        foreach (User::search('', 'admin', 'active') as $admin) {
-            Notification::raise(
-                (int) $admin['user_id'],
-                'complaint',
-                'New complaint filed',
-                $user['name'] . ' filed a complaint: ' . excerpt($subject, 60),
-                '/admin/complaints/' . $complaintId
-            );
+        // Every administrator hears about it — in the app, and by email.
+        $about = [];
+        if ($againstId !== null) {
+            $about[] = 'member: ' . (string) (User::find($againstId)['name'] ?? '#' . $againstId);
+        }
+        if ($listingId !== null) {
+            $about[] = 'listing: ' . (string) (Listing::find($listingId)['title'] ?? '#' . $listingId);
+        }
+
+        Notification::notifyAdmins(
+            'New report: ' . excerpt($subject, 60),
+            $user['name'] . ' filed a report' . (!empty($about) ? ' about the ' . implode(', ', $about) : '')
+                . '. "' . excerpt($description, 200) . '"',
+            '/admin/complaints/' . $complaintId
+        );
+
+        /* One report is one person's view. Several, from different people,
+           is a pattern — and a pattern is checked for straight away. */
+        if ($againstId !== null) {
+            UserFlag::check($againstId);
+        }
+
+        if ($listingId !== null) {
+            $this->holdIfRepeatedlyReported($listingId);
         }
 
         $this->flash('success', 'Your report has been sent to an administrator.');
@@ -204,6 +221,53 @@ class ComplaintController extends Controller
     }
 
     /* ---------------------------------------------------------- helpers -- */
+
+    /**
+     * Take a listing off Browse once enough different members have reported
+     * it. An administrator still decides; this only stops more people from
+     * finding it while they do.
+     */
+    private function holdIfRepeatedlyReported(int $listingId): void
+    {
+        $listing = Listing::find($listingId);
+
+        // Already held or rejected: nothing to add.
+        if ($listing === null || !Listing::passedModeration($listing)) {
+            return;
+        }
+
+        $reporters = (int) Database::value(
+            "SELECT COUNT(DISTINCT complainant_id) FROM complaints
+              WHERE listing_id = ? AND status IN ('open', 'reviewing')",
+            [$listingId]
+        );
+
+        if ($reporters < UserFlag::LISTING_REPORTS_TO_HOLD) {
+            return;
+        }
+
+        Listing::update($listingId, [
+            'moderation_status' => 'held',
+            'moderation_note'   => 'Held automatically: reported by ' . $reporters . ' different members.',
+            'flagged_at'        => date('Y-m-d H:i:s'),
+        ]);
+
+        Notification::notifyAdmins(
+            'Listing held after repeated reports',
+            '"' . $listing['title'] . '" was reported by ' . $reporters
+                . ' different members, so it has been taken out of Browse until you review it.',
+            '/admin/moderation'
+        );
+
+        Notification::raise(
+            (int) $listing['user_id'],
+            'system',
+            'Your listing is waiting for review',
+            '"' . excerpt((string) $listing['title'], 60) . '" was reported by several members. '
+                . 'It is out of Browse while an administrator looks at it.',
+            '/listings/' . $listingId
+        );
+    }
 
     /**
      * @return array<string, string>

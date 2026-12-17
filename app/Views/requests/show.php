@@ -7,8 +7,11 @@
  * @var array<string, mixed>      $request
  * @var bool                      $isOwner
  * @var bool                      $returnable
+ * @var list<array<string, mixed>>  $photos
  * @var array<string, mixed>|null $myReview
  * @var array<string, string>     $errors
+ * @var array<string, mixed>|null $dateCheck Would accepting clash? (owner, pending rental)
+ * @var list<array<string, mixed>> $bookings  Other accepted bookings on this item
  */
 
 $id     = (int) $request['request_id'];
@@ -38,8 +41,9 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
       sent <?= e(time_ago((string) $request['created_at'])) ?>
     </p>
   </div>
-  <span class="badge badge-<?= e($status) ?>" style="font-size:13px;padding:5px 12px;">
-    <?= e($status === 'rejected' ? 'Declined' : ucfirst($status)) ?>
+  <?php [$statusLabel, $statusClass] = request_status($request); ?>
+  <span class="badge badge-<?= e($statusClass) ?>" style="font-size:13px;padding:5px 12px;">
+    <?= e($statusLabel) ?>
   </span>
 </div>
 
@@ -101,6 +105,56 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
 </div>
 
 <?php if ($sharedContact): ?>
+<?php if ($returnable && in_array($request['status'], ['accepted', 'completed'], true)): ?>
+  <?php
+    $handover = App\Models\RequestPhoto::atStage($photos, 'handover');
+    $returned = App\Models\RequestPhoto::atStage($photos, 'return');
+  ?>
+  <div class="card mb-2" id="condition">
+    <div class="card-head">
+      <h2>Condition evidence</h2>
+      <span class="small muted">What it looked like, both ways</span>
+    </div>
+
+    <p class="small muted">
+      Photographs taken at handover and at return sit side by side here. If this ends in a
+      complaint they go with it — which is what settles "it was already like that".
+    </p>
+
+    <div class="evidence">
+      <?php foreach ([['handover', 'At handover', $handover], ['return', 'At return', $returned]] as [$stage, $heading, $set]): ?>
+        <div class="evidence-side">
+          <h3><?= e($heading) ?> <span class="muted"><?= count($set) ?>/<?= App\Models\RequestPhoto::MAX_PER_STAGE ?></span></h3>
+
+          <?php if (empty($set)): ?>
+            <p class="evidence-empty">Nothing recorded<?= $stage === 'return' ? ' yet' : '' ?>.</p>
+          <?php else: ?>
+            <div class="evidence-grid">
+              <?php foreach ($set as $photo): ?>
+                <figure>
+                  <img src="<?= url($photo['image_path']) ?>" alt="<?= e($heading) ?>" loading="lazy">
+                  <figcaption><?= e($photo['uploader_name']) ?> · <?= e(short_date((string) $photo['created_at'])) ?></figcaption>
+                </figure>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+
+          <?php if (count($set) < App\Models\RequestPhoto::MAX_PER_STAGE): ?>
+            <form method="post" action="<?= url('/requests/' . (int) $request['request_id'] . '/photos') ?>"
+                  enctype="multipart/form-data" class="evidence-add">
+              <?= csrf_field() ?>
+              <input type="hidden" name="stage" value="<?= e($stage) ?>">
+              <label class="sr-only" for="photo-<?= e($stage) ?>">Add a photograph</label>
+              <input type="file" id="photo-<?= e($stage) ?>" name="photo" accept="image/*" required>
+              <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+<?php endif; ?>
+
   <div class="card mb-2">
     <div class="card-head"><h2>Arrange the handover</h2></div>
     <p class="small muted mb-2">
@@ -124,7 +178,25 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
       <?= csrf_field() ?>
 
       <?php if ($returnable): ?>
-        <p class="small muted mb-2">You can adjust the dates before accepting.</p>
+        <?php if ($dateCheck !== null && !$dateCheck['ok']): ?>
+          <div class="alert alert-warning">
+            <span><strong>These dates cannot be accepted as they are.</strong> <?= e($dateCheck['reason']) ?>
+              Change the dates below (talk to <?= e(explode(' ', (string) $request['requester_name'])[0]) ?> first), or decline.</span>
+          </div>
+        <?php elseif ($dateCheck !== null): ?>
+          <p class="small history-ok mb-1">✓ These dates are free — no other accepted booking overlaps them.</p>
+        <?php endif; ?>
+
+        <?php if (!empty($bookings)): ?>
+          <p class="small muted mb-1">
+            Already booked:
+            <?= e(implode(', ', array_map(
+                static fn (array $b): string => short_date((string) $b['start_date']) . ' – ' . short_date((string) $b['return_date']),
+                $bookings
+            ))) ?>
+          </p>
+        <?php endif; ?>
+        <p class="small muted mb-2">You can adjust the dates before accepting. Accepting books only these dates.</p>
         <div class="form-row">
           <div class="form-group">
             <label for="start_date">From</label>
@@ -167,6 +239,20 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
     <a class="btn btn-success" href="<?= url('/requests/' . $id . '/return') ?>">
       <?= $returnable ? 'Confirm return' : 'Mark completed' ?>
     </a>
+
+    <details class="mt-2">
+      <summary class="small">Need to cancel instead?</summary>
+      <form method="post" action="<?= url('/requests/' . $id . '/cancel') ?>" class="mt-1">
+        <?= csrf_field() ?>
+        <div class="form-group">
+          <label for="cancel_note">Why are you cancelling?</label>
+          <textarea id="cancel_note" name="owner_note" style="min-height:70px;" required
+                    placeholder="The item broke, or plans changed. <?= e(explode(' ', (string) $request['requester_name'])[0]) ?> will read this."></textarea>
+        </div>
+        <button type="submit" class="btn btn-danger btn-sm"
+                data-confirm="Cancel this accepted request? The other person will be told.">Cancel this request</button>
+      </form>
+    </details>
   </div>
 <?php endif; ?>
 
@@ -175,13 +261,13 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
   <div class="card mb-2">
     <div class="card-head"><h2>Changed your mind?</h2></div>
     <p class="small muted mb-2">
-      Withdrawing tells the owner you no longer need the item
-      <?= $status === 'accepted' ? ' and puts it back on the market.' : '.' ?>
+      Cancelling tells the owner you no longer need the item
+      <?= $status === 'accepted' ? ' and frees it for someone else.' : '.' ?>
     </p>
     <form method="post" action="<?= url('/requests/' . $id . '/withdraw') ?>">
       <?= csrf_field() ?>
       <button type="submit" class="btn btn-secondary"
-              data-confirm="Withdraw this request?">Withdraw request</button>
+              data-confirm="Cancel this request?">Cancel my request</button>
     </form>
   </div>
 <?php endif; ?>
@@ -218,3 +304,5 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
     </a>
   </p>
 <?php endif; ?>
+
+

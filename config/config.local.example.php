@@ -26,6 +26,27 @@ return [
     //     'reference'      => 'NEXUSE-DONATE',
     // ],
 
+    // Outbound email — verification links and alerts to administrators.
+    //
+    //   'log'   write each email to storage/mail/ as a .eml file (no account needed)
+    //   'smtp'  send for real. For Gmail:
+    //             1. Turn on 2-Step Verification on the Google account.
+    //             2. Google Account → Security → App passwords → create one for "NexUse".
+    //             3. Paste the 16-letter password into smtp_password below.
+    //           Needs PHP's openssl extension (XAMPP: enable extension=openssl in php.ini).
+    'mail_driver'     => 'log',
+    'smtp_host'       => 'smtp.gmail.com',
+    'smtp_port'       => 587,          // 587 with 'tls', or 465 with 'ssl'
+    'smtp_encryption' => 'tls',
+    'smtp_username'   => 'your.address@gmail.com',
+    'smtp_password'   => '',           // the App Password, never your Google password
+    'mail_from'       => 'your.address@gmail.com',  // Gmail sends only as the account itself
+    'mail_from_name'  => 'NexUse',
+
+    // The full address of the site, used to build links inside emails. Needed
+    // for emails sent by cron.php; the web pages can work it out themselves.
+    'app_url' => 'http://localhost:8000',
+
     // Base URL path the app is served from. '' when served from the site root
     // (php -S localhost:8000), '/nexuse' when dropped into XAMPP's htdocs/nexuse.
     'base_url' => '',

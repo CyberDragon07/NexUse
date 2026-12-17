@@ -17,9 +17,10 @@ $tabs = [
     ''          => 'All',
     'pending'   => 'Pending',
     'accepted'  => 'Accepted',
+    'overdue'   => 'Overdue',
     'completed' => 'Completed',
-    'rejected'  => 'Declined',
-    'withdrawn' => 'Withdrawn',
+    'rejected'  => 'Rejected',
+    'cancelled' => 'Cancelled',
 ];
 ?>
 
@@ -105,9 +106,8 @@ $tabs = [
               <?php endif; ?>
             </td>
             <td>
-              <span class="badge badge-<?= e($r['status']) ?>">
-                <?= e($r['status'] === 'rejected' ? 'Declined' : ucfirst((string) $r['status'])) ?>
-              </span>
+              <?php [$statusLabel, $statusClass] = request_status($r); ?>
+              <span class="badge badge-<?= e($statusClass) ?>"><?= e($statusLabel) ?></span>
             </td>
             <td>
               <div class="table-actions">

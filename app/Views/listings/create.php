@@ -9,6 +9,7 @@
  * @var array<string, mixed>       $user
  */
 
+use App\Core\View;
 use App\Models\Listing;
 
 $typeBlurbs = [
@@ -33,7 +34,8 @@ $selectedType = (string) old('listing_type', 'sell');
   <div class="alert alert-error"><span><?= e($errors['form']) ?></span></div>
 <?php endif; ?>
 
-<form method="post" action="<?= url('/listings/create') ?>" enctype="multipart/form-data" novalidate>
+<form method="post" action="<?= url('/listings/create') ?>" enctype="multipart/form-data" novalidate
+      data-listing-form data-existing-images="0">
   <?= csrf_field() ?>
 
   <div class="card mb-2">
@@ -77,14 +79,15 @@ $selectedType = (string) old('listing_type', 'sell');
       <?php if (isset($errors['description'])): ?>
         <p class="field-error"><?= e($errors['description']) ?></p>
       <?php else: ?>
-        <p class="field-hint">Be honest about faults — it saves a dispute later.</p>
+        <p class="field-hint">What it is, what is included, and why you are passing it on.</p>
       <?php endif; ?>
     </div>
 
     <div class="form-row">
       <div class="form-group">
         <label for="category_id">Category</label>
-        <select id="category_id" name="category_id" class="<?= isset($errors['category_id']) ? 'has-error' : '' ?>">
+        <select id="category_id" name="category_id" class="<?= isset($errors['category_id']) ? 'has-error' : '' ?>"
+                data-category-guess data-guess-url="<?= e(url('/search/category')) ?>">
           <option value="">Choose a category…</option>
           <?php foreach ($categories as $category): ?>
             <option value="<?= (int) $category['category_id'] ?>"
@@ -96,6 +99,7 @@ $selectedType = (string) old('listing_type', 'sell');
         <?php if (isset($errors['category_id'])): ?>
           <p class="field-error"><?= e($errors['category_id']) ?></p>
         <?php endif; ?>
+        <p class="field-hint" data-category-hint hidden></p>
       </div>
 
       <div class="form-group">
@@ -103,12 +107,21 @@ $selectedType = (string) old('listing_type', 'sell');
         <select id="item_condition" name="item_condition">
           <?php foreach (Listing::CONDITIONS as $c): ?>
             <option value="<?= e($c) ?>" <?= (string) old('item_condition', 'good') === $c ? 'selected' : '' ?>>
-              <?= e(condition_label($c)) ?>
+              <?= e(condition_label($c)) ?> — <?= e(condition_meaning($c)) ?>
             </option>
           <?php endforeach; ?>
         </select>
       </div>
     </div>
+  </div>
+
+  <?php View::partial('partials.condition_fields', [
+      'errors' => $errors,
+      'value'  => static fn(string $name, string $default = ''): string => (string) old($name, $default),
+  ]); ?>
+
+  <div class="card mb-2">
+    <div class="card-head"><h2>Price and place</h2></div>
 
     <div class="form-row">
       <div class="form-group" id="price-group">
@@ -128,19 +141,56 @@ $selectedType = (string) old('listing_type', 'sell');
         <p class="field-hint">Where the item can be collected.</p>
       </div>
     </div>
+
+    <?php /* Rentals and loans only — app.js hides this for the other types. */ ?>
+    <div data-returnable-only>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="available_from">Available from <span class="optional">(optional)</span></label>
+          <input type="date" id="available_from" name="available_from" min="<?= date('Y-m-d') ?>"
+                 value="<?= e(old('available_from')) ?>"
+                 class="<?= isset($errors['available_from']) ? 'has-error' : '' ?>">
+        </div>
+        <div class="form-group">
+          <label for="available_to">Available until</label>
+          <input type="date" id="available_to" name="available_to" min="<?= date('Y-m-d') ?>"
+                 value="<?= e(old('available_to')) ?>">
+        </div>
+      </div>
+      <?php if (isset($errors['available_from'])): ?>
+        <p class="field-error"><?= e($errors['available_from']) ?></p>
+      <?php else: ?>
+        <p class="field-hint">
+          The dates people can rent or borrow it. Leave blank to offer it any time. You can
+          add more periods later from Edit listing.
+        </p>
+      <?php endif; ?>
+    </div>
   </div>
 
   <div class="card mb-2">
-    <div class="card-head"><h2>Photos <span class="muted small" style="font-weight:400;">optional</span></h2></div>
+    <div class="card-head"><h2>Photos <span class="required-tag">required</span></h2></div>
 
     <div class="form-group">
-      <label for="images">Upload up to 5 images</label>
-      <input type="file" id="images" name="images[]" accept="image/*" multiple data-preview-input>
-      <p class="field-hint">JPG, PNG, GIF or WEBP, up to 2 MB each. The first becomes the main photo.</p>
+      <label for="images">Upload 1 to 5 photos of the item itself</label>
+      <input type="file" id="images" name="images[]" accept="image/*" multiple data-preview-input
+             class="<?= isset($errors['images']) ? 'has-error' : '' ?>">
+      <?php if (isset($errors['images'])): ?>
+        <p class="field-error"><?= e($errors['images']) ?></p>
+      <?php else: ?>
+        <p class="field-hint">
+          JPG, PNG, GIF or WEBP, up to 2 MB each. The first becomes the main photo.
+          Photograph any faults you listed, too. Your own photos, not pictures from the internet.
+        </p>
+      <?php endif; ?>
     </div>
 
     <div id="image-preview" class="flex flex-wrap gap-sm"></div>
   </div>
+
+  <?php View::partial('partials.proof_fields', ['errors' => $errors, 'listing' => null]); ?>
+
+  <p class="small muted" data-form-problems hidden></p>
 
   <div class="form-actions">
     <button type="submit" class="btn btn-lg">Post item</button>

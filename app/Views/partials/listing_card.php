@@ -66,6 +66,15 @@ $isReserved = (string) ($item['status'] ?? '') === 'reserved';
 
     <p class="desc"><?= e(excerpt((string) $item['description'], 76)) ?></p>
 
+    <?php /* The condition summary, on every card, so condition is compared
+             before anything is clicked. */ ?>
+    <?php if ($cardCond !== ''): ?>
+      <p class="listing-condition" title="<?= e(condition_meaning($cardCond)) ?>">
+        <span class="cond-dot cond-<?= e($cardCond) ?>" aria-hidden="true"></span>
+        <?= e(condition_summary($item)) ?>
+      </p>
+    <?php endif; ?>
+
     <div class="listing-meta">
       <?php if ($cardType === 'sell'): ?>
         <span class="listing-price"><?= e(money($item['price'])) ?></span>

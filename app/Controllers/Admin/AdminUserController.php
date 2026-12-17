@@ -5,11 +5,17 @@
  * MVC layer: Controller.
  * Module owner: Member 4 (supporting CRUD set, distinct from self-service sign-up).
  *
- * CRUD on the `users` entity from the administrator's side:
- *   Create  → create()   an admin adds an account
- *   Read    → index()    users by role and status, with search
- *   Update  → edit()     details, role, suspend or reactivate
- *   Delete  → destroy()
+ * The `users` entity from the administrator's side:
+ *   Create     → create()      an admin adds an account
+ *   Read       → index(), show()
+ *   Deactivate → deactivate()  temporarily, against a complaint
+ *   Lift       → reactivate()
+ *
+ * Administrators do not edit a member's details or delete accounts. A
+ * member's account is theirs; deleting it would also erase the other
+ * members' reviews, requests and messages with them. When a member is the
+ * subject of a complaint, the administrator deactivates the account for a
+ * while instead — see App\Models\AccountSuspension.
  */
 
 declare(strict_types=1);
@@ -20,8 +26,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Session;
-use App\Core\Upload;
-use App\Models\Complaint;
+use App\Models\AccountSuspension;
 use App\Models\ItemRequest;
 use App\Models\Listing;
 use App\Models\Notification;
@@ -113,6 +118,8 @@ class AdminUserController extends Controller
             'city'          => $city !== '' ? $city : null,
             'role'          => $role,
             'status'        => 'active',
+            // An administrator typed the address in and vouches for it.
+            'email_verified_at' => date('Y-m-d H:i:s'),
         ]);
 
         Notification::raise(
@@ -127,9 +134,15 @@ class AdminUserController extends Controller
         $this->redirect('/admin/users');
     }
 
-    /* ---------------------------------------------------------- UPDATE -- */
+    /* ------------------------------------------------------- READ ONE -- */
 
-    public function edit(int $id): void
+    /**
+     * One account, read-only: details, activity, complaints that concern
+     * them, and their deactivation history. Administrators do not change a
+     * member's details or delete them — the member owns their account. What
+     * an administrator can do is deactivate it for a while, below.
+     */
+    public function show(int $id): void
     {
         $admin  = Auth::requireAdmin();
         $target = User::find($id);
@@ -138,106 +151,36 @@ class AdminUserController extends Controller
             $this->notFound('That user could not be found.');
         }
 
-        if (!Request::isPost()) {
-            $this->view('admin.users.edit', [
-                'pageTitle' => 'Edit ' . $target['name'],
-                'navActive' => 'admin',
-                'adminNav'  => 'users',
-                'target'    => $target,
-                'isSelf'    => (int) $target['user_id'] === (int) $admin['user_id'],
-                'errors'    => Session::takeErrors(),
-                'activity'  => [
-                    'listings'   => Listing::count('user_id = ?', [$id]),
-                    'requests'   => ItemRequest::count('requester_id = ? OR owner_id = ?', [$id, $id]),
-                    'reviews'    => Review::count('reviewee_id = ?', [$id]),
-                    'complaints' => Complaint::count('against_user_id = ?', [$id]),
-                ],
-            ]);
-
-            return;
-        }
-
-        $this->verifyCsrf();
-
-        $isSelf = (int) $target['user_id'] === (int) $admin['user_id'];
-
-        $name     = Request::post('name');
-        $email    = strtolower(Request::post('email'));
-        $phone    = Request::post('phone');
-        $city     = Request::post('city');
-        $role     = Request::post('role', (string) $target['role']);
-        $status   = Request::post('status', (string) $target['status']);
-        $password = (string) Request::raw('password', '');
-
-        $errors = [];
-
-        if ($name === '') {
-            $errors['name'] = 'Enter a name.';
-        }
-
-        if ($email === '') {
-            $errors['email'] = 'Enter an email address.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'That is not a valid email address.';
-        } elseif (User::emailTaken($email, $id)) {
-            $errors['email'] = 'Another account already uses that address.';
-        }
-
-        if (!in_array($role, ['member', 'admin'], true)) {
-            $errors['role'] = 'Choose a valid role.';
-        }
-
-        if (!in_array($status, ['active', 'suspended'], true)) {
-            $errors['status'] = 'Choose a valid status.';
-        }
-
-        if ($password !== '' && mb_strlen($password) < PASSWORD_MIN) {
-            $errors['password'] = 'A new password must be at least ' . PASSWORD_MIN . ' characters.';
-        }
-
-        // An administrator must not lock themselves out.
-        if ($isSelf && ($role !== 'admin' || $status !== 'active')) {
-            $errors['role'] = 'You cannot remove your own administrator access.';
-        }
-
-        if (!empty($errors)) {
-            $this->redirectWithErrors('/admin/users/' . $id . '/edit', $errors);
-        }
-
-        $wasSuspended = $target['status'] === 'suspended';
-
-        User::update($id, [
-            'name'   => $name,
-            'email'  => $email,
-            'phone'  => $phone !== '' ? $phone : null,
-            'city'   => $city !== '' ? $city : null,
-            'role'   => $role,
-            'status' => $status,
+        $this->view('admin.users.show', [
+            'pageTitle'   => $target['name'],
+            'navActive'   => 'admin',
+            'adminNav'    => 'users',
+            'target'      => $target,
+            'isSelf'      => (int) $target['user_id'] === (int) $admin['user_id'],
+            'errors'      => Session::takeErrors(),
+            'current'     => AccountSuspension::current($id),
+            'history'     => AccountSuspension::history($id),
+            'complaints'  => AccountSuspension::complaintsAgainst($id),
+            'preselect'   => Request::queryInt('complaint'),
+            'rating'      => User::rating($id),
+            'activity'    => [
+                'listings'   => Listing::count('user_id = ?', [$id]),
+                'requests'   => ItemRequest::count('requester_id = ? OR owner_id = ?', [$id, $id]),
+                'reviews'    => Review::count('reviewee_id = ?', [$id]),
+            ],
         ]);
-
-        if ($password !== '') {
-            User::setPassword($id, $password);
-        }
-
-        // Tell the member when their access changes.
-        if ($status === 'suspended' && !$wasSuspended) {
-            Notification::raise($id, 'system', 'Your account has been suspended',
-                'Contact the administrator if you believe this is a mistake.');
-        } elseif ($status === 'active' && $wasSuspended) {
-            Notification::raise($id, 'system', 'Your account has been reactivated',
-                'You can sign in and use NexUse again.', '/');
-        }
-
-        $this->flash('success', 'Account updated.');
-        $this->redirect('/admin/users');
     }
 
-    /* ---------------------------------------------------------- DELETE -- */
+    /* ----------------------------------------------- DEACTIVATE / LIFT -- */
 
-    public function destroy(int $id): void
+    /**
+     * Deactivate an account for a while, against a complaint that concerns
+     * the member. Nothing is deleted.
+     */
+    public function deactivate(int $id): void
     {
         $admin = Auth::requireAdmin();
-        $this->requirePost('/admin/users');
+        $this->requirePost('/admin/users/' . $id);
         $this->verifyCsrf();
 
         $target = User::find($id);
@@ -246,25 +189,73 @@ class AdminUserController extends Controller
             $this->notFound('That user could not be found.');
         }
 
-        if ((int) $target['user_id'] === (int) $admin['user_id']) {
-            $this->flash('error', 'You cannot delete your own account.');
-            $this->redirect('/admin/users');
+        $back = '/admin/users/' . $id;
+
+        if ($target['role'] === 'admin' || (int) $target['user_id'] === (int) $admin['user_id']) {
+            $this->flash('error', 'Administrator accounts cannot be deactivated.');
+            $this->redirect($back);
         }
 
-        // The last administrator must not be removed.
-        if ($target['role'] === 'admin' && User::count("role = 'admin'") <= 1) {
-            $this->flash('error', 'That is the only administrator account. Promote another first.');
-            $this->redirect('/admin/users');
+        if ($target['status'] === 'suspended') {
+            $this->flash('error', $target['name'] . ' is already deactivated.');
+            $this->redirect($back);
         }
 
-        // The rows cascade; the uploaded files have to be cleared by hand, or
-        // they stay in assets/uploads with nothing pointing at them.
-        Upload::deleteMany(User::filePathsFor($id));
+        $complaintId = (int) Request::postInt('complaint_id', 0);
+        $reason      = Request::post('reason');
+        $days        = (int) Request::postInt('days', -1);
 
-        // Listings, requests, reviews and notifications go with them by cascade.
-        User::delete($id);
+        $errors = [];
 
-        $this->flash('success', $target['name'] . "'s account and all their content were deleted.");
-        $this->redirect('/admin/users');
+        if (!AccountSuspension::complaintSupports($complaintId, $id)) {
+            $errors['complaint_id'] = 'Choose the complaint this is about. A dismissed complaint cannot be used.';
+        }
+
+        if (mb_strlen($reason) < 10) {
+            $errors['reason'] = 'Explain the reason in a sentence. The member is sent it.';
+        }
+
+        if (!array_key_exists($days, AccountSuspension::DURATIONS)) {
+            $errors['days'] = 'Choose how long.';
+        }
+
+        if (!empty($errors)) {
+            $this->redirectWithErrors($back . '?complaint=' . $complaintId, $errors);
+        }
+
+        AccountSuspension::deactivate($id, (int) $admin['user_id'], $complaintId, $reason, $days);
+
+        $this->flash('success', $target['name'] . "'s account is deactivated"
+            . ($days > 0 ? ' for ' . AccountSuspension::DURATIONS[$days] : ' until you lift it')
+            . '. Their listings are hidden and their pending requests were closed.');
+        $this->redirect($back);
+    }
+
+    /**
+     * Lift a deactivation before its end date.
+     */
+    public function reactivate(int $id): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->requirePost('/admin/users/' . $id);
+        $this->verifyCsrf();
+
+        $target = User::find($id);
+
+        if ($target === null) {
+            $this->notFound('That user could not be found.');
+        }
+
+        if ($target['status'] !== 'suspended') {
+            $this->flash('info', $target['name'] . ' is already active.');
+            $this->redirect('/admin/users/' . $id);
+        }
+
+        $note = Request::post('note');
+
+        AccountSuspension::reactivate($id, (int) $admin['user_id'], $note !== '' ? $note : 'Lifted early by an administrator.');
+
+        $this->flash('success', $target['name'] . "'s account is active again.");
+        $this->redirect('/admin/users/' . $id);
     }
 }

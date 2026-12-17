@@ -12,7 +12,9 @@ $items = [
     'users'      => ['Users',      '/admin/users'],
     'categories' => ['Categories', '/admin/categories'],
     'complaints' => ['Complaints', '/admin/complaints'],
+    'moderation' => ['Review queue', '/admin/moderation'],
     'broadcast'  => ['Broadcast',  '/admin/broadcast'],
+    'tasks'      => ['Automation', '/admin/tasks'],
 ];
 ?>
 <nav class="side-nav">
@@ -20,6 +22,10 @@ $items = [
   <?php foreach ($items as $key => [$label, $path]): ?>
     <a href="<?= url($path) ?>" class="<?= ($adminNav ?? '') === $key ? 'active' : '' ?>">
       <?= e($label) ?>
+      <?php if ($key === 'moderation'): ?>
+        <?php $waiting = App\Models\Listing::moderationCount() + App\Models\UserFlag::openCount(); ?>
+        <?php if ($waiting > 0): ?><span class="nav-count"><?= $waiting ?></span><?php endif; ?>
+      <?php endif; ?>
     </a>
   <?php endforeach; ?>
   <div class="side-head" style="margin-top:8px;">Public site</div>

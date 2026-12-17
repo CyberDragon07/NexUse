@@ -9,6 +9,10 @@
 (function () {
   'use strict';
 
+  /* The path the site is served from ('' at the root, '/nexuse' under XAMPP),
+     for the few requests scripts make themselves. */
+  var BASE = document.documentElement.getAttribute('data-base') || '';
+
   /* Tells the stylesheet that JavaScript is running — see the dialogs. */
   document.documentElement.classList.add('js');
 
@@ -177,6 +181,305 @@
 
         target.appendChild(img);
       });
+    });
+  }
+
+  /* ------------------------------------------- listing form checks ----- */
+  /* The same rules the server applies, run before the upload starts, so a
+     member is not made to wait for five photos to send only to be told the
+     defects box was empty. The server still checks everything: this is a
+     convenience, not the guard. */
+  function initListingFormChecks() {
+    var form = document.querySelector('[data-listing-form]');
+    if (!form) return;
+
+    var box = form.querySelector('[data-form-problems]');
+
+    function val(name) {
+      var field = form.elements[name];
+      return field ? String(field.value || '').trim() : '';
+    }
+
+    form.addEventListener('submit', function (event) {
+      /* Remove-photo, make-main and remove-proof buttons skip the checks. */
+      var submitter = event.submitter;
+      if (submitter && submitter.hasAttribute('formnovalidate')) return;
+
+      var problems = [];
+      var existing = parseInt(form.getAttribute('data-existing-images') || '0', 10);
+      var input = form.querySelector('input[name="images[]"]');
+      var chosen = input && input.files ? input.files.length : 0;
+      var condition = val('item_condition');
+      var defects = val('defects');
+      var saysNone = /^\s*(none|no|nil|n\/a|na|nothing|no defects?|no faults?|none that i know of)\s*[.!]?\s*$/i;
+
+      if (val('title') === '') problems.push('Give the item a title.');
+      if (val('description').length < 20) problems.push('Describe the item in at least 20 characters.');
+      if (existing + chosen < 1) problems.push('Add at least one photo of the item.');
+      if (defects === '') {
+        problems.push('Describe any defects, or write "None that I know of".');
+      } else if ((condition === 'fair' || condition === 'poor') && (defects.length < 10 || saysNone.test(defects))) {
+        problems.push('You graded it ' + condition + ', so say what the faults are.');
+      }
+      if (val('item_age') === '') problems.push('Say roughly how old the item is.');
+      if (val('usage_level') === '') {
+        problems.push('Say how much the item has been used.');
+      } else if (condition === 'new' && val('usage_level') !== 'unused') {
+        problems.push('A New item has never been used. Choose "Never used", or grade it Like new.');
+      }
+
+      if (problems.length === 0) {
+        if (box) box.hidden = true;
+        return;
+      }
+
+      event.preventDefault();
+
+      if (box) {
+        box.innerHTML = '';
+        box.className = 'alert alert-error';
+        var list = document.createElement('ul');
+        list.style.margin = '0';
+        problems.forEach(function (text) {
+          var item = document.createElement('li');
+          item.textContent = text;
+          list.appendChild(item);
+        });
+        var lead = document.createElement('strong');
+        lead.textContent = 'Not published yet. Please fix:';
+        box.appendChild(lead);
+        box.appendChild(list);
+        box.hidden = false;
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
+  /* ------------------------------------------- availability calendar -- */
+  /* Draws a month at a time from the listing's periods and bookings, lets a
+     member click a start and an end day, and asks the server whether those
+     dates are free — the same check the request is validated with — so the
+     answer while choosing is the answer on sending. */
+  function initAvailabilityCalendar() {
+    var box = document.querySelector('[data-calendar]');
+    var dataEl = document.querySelector('[data-calendar-data]');
+    if (!box || !dataEl) return;
+
+    var data;
+    try { data = JSON.parse(dataEl.textContent); } catch (e) { return; }
+
+    var form = document.querySelector('[data-request-dates]');
+    var startIn = form ? form.querySelector('[data-cal-start]') : null;
+    var endIn = form ? form.querySelector('[data-cal-end]') : null;
+    var result = form ? form.querySelector('[data-cal-result]') : null;
+    var submit = form ? form.querySelector('[data-request-submit]') : null;
+
+    var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                  'August', 'September', 'October', 'November', 'December'];
+
+    function iso(d) {
+      var m = d.getMonth() + 1, day = d.getDate();
+      return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+    function inRange(day, ranges) {
+      for (var i = 0; i < ranges.length; i++) {
+        if (day >= ranges[i].start && day <= ranges[i].end) return true;
+      }
+      return false;
+    }
+    function stateOf(day) {
+      if (day < data.today) return 'past';
+      if (inRange(day, data.booked)) return 'booked';
+      if (data.periods.length && !inRange(day, data.periods)) return 'off';
+      return 'free';
+    }
+
+    /* Open on the month of the first offered day, or this month. */
+    var first = data.periods.length && data.periods[0].start > data.today ? data.periods[0].start : data.today;
+    var view = new Date(first + 'T00:00:00');
+    view.setDate(1);
+
+    function draw() {
+      var y = view.getFullYear(), m = view.getMonth();
+      var start = startIn ? startIn.value : '';
+      var end = endIn ? endIn.value : '';
+      var html = '<div class="cal-head">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-cal-prev aria-label="Previous month">‹</button>' +
+        '<strong>' + MONTHS[m] + ' ' + y + '</strong>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-cal-next aria-label="Next month">›</button></div>' +
+        '<div class="cal-grid">';
+      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(function (d) { html += '<span class="cal-dow">' + d + '</span>'; });
+
+      var lead = (new Date(y, m, 1).getDay() + 6) % 7;
+      for (var i = 0; i < lead; i++) html += '<span></span>';
+
+      var days = new Date(y, m + 1, 0).getDate();
+      for (var d = 1; d <= days; d++) {
+        var day = iso(new Date(y, m, d));
+        var st = stateOf(day);
+        var picked = start && day >= start && day <= (end || start);
+        html += '<button type="button" class="cal-day cal-' + st + (picked ? ' cal-pick' : '') + '"' +
+          (st === 'free' && form ? '' : ' disabled') + ' data-day="' + day + '" title="' +
+          ({ free: 'Available', booked: 'Booked', off: 'Not offered', past: 'Past' })[st] + '">' + d + '</button>';
+      }
+      box.innerHTML = html + '</div>';
+    }
+
+    box.addEventListener('click', function (event) {
+      var t = event.target;
+      if (t.hasAttribute('data-cal-prev')) { view.setMonth(view.getMonth() - 1); draw(); return; }
+      if (t.hasAttribute('data-cal-next')) { view.setMonth(view.getMonth() + 1); draw(); return; }
+      var day = t.getAttribute('data-day');
+      if (!day || !startIn || !endIn) return;
+
+      /* First click picks the start; the second the end. A click before the
+         start begins again. */
+      if (!startIn.value || endIn.value || day < startIn.value) {
+        startIn.value = day;
+        endIn.value = '';
+      } else {
+        endIn.value = day;
+      }
+      endIn.min = startIn.value;
+      draw();
+      check();
+    });
+
+    var timer = null;
+    function check() {
+      if (!form || !result) return;
+      if (!startIn.value || !endIn.value) {
+        result.className = 'small cal-result';
+        result.textContent = startIn.value ? 'Now pick the return date.' : 'Pick dates here or on the calendar to check they are free.';
+        if (submit) submit.disabled = false;
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var url = form.getAttribute('data-check-url') + '?start=' + encodeURIComponent(startIn.value) +
+                  '&end=' + encodeURIComponent(endIn.value);
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (json.calendar) { data = json.calendar; draw(); }
+            result.className = 'small cal-result ' + (json.ok ? 'is-ok' : 'is-bad');
+            result.textContent = (json.ok ? '✓ ' : '✗ ') + json.reason;
+            if (submit) submit.disabled = !json.ok;
+          })
+          .catch(function () { if (submit) submit.disabled = false; });
+      }, 200);
+    }
+
+    if (startIn && endIn) {
+      startIn.addEventListener('change', function () { endIn.min = startIn.value; draw(); check(); });
+      endIn.addEventListener('change', function () { draw(); check(); });
+    }
+
+    draw();
+    if (startIn && startIn.value && endIn.value) check();
+  }
+
+  /* ------------------------------------------------ search suggestions -- */
+  /* A dropdown under every search box marked data-suggest: your recent
+     searches, matching categories and matching listing titles. Arrow keys move
+     through it, Enter opens one, Escape closes it. Without JavaScript the box
+     is an ordinary search field. */
+  function initSearchSuggest() {
+    document.querySelectorAll('[data-suggest]').forEach(function (input) {
+      var list = document.createElement('ul');
+      list.className = 'suggest-list';
+      list.setAttribute('role', 'listbox');
+      list.hidden = true;
+      input.parentNode.classList.add('suggest-host');
+      input.parentNode.appendChild(list);
+      input.setAttribute('aria-autocomplete', 'list');
+
+      var items = [], active = -1, timer = null, seq = 0;
+      var KIND = { recent: 'Recent', category: 'Category', listing: '' };
+
+      function close() { list.hidden = true; active = -1; }
+
+      function render() {
+        list.innerHTML = '';
+        if (!items.length) { close(); return; }
+        items.forEach(function (item, i) {
+          var li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          li.className = 'suggest-' + item.kind + (i === active ? ' is-active' : '');
+          var a = document.createElement('a');
+          a.href = item.url;
+          a.textContent = item.label;
+          li.appendChild(a);
+          if (KIND[item.kind]) {
+            var tag = document.createElement('span');
+            tag.className = 'suggest-kind';
+            tag.textContent = KIND[item.kind];
+            li.appendChild(tag);
+          }
+          list.appendChild(li);
+        });
+        list.hidden = false;
+      }
+
+      function load() {
+        var mine = ++seq;
+        fetch(BASE + '/search/suggest?q=' + encodeURIComponent(input.value.trim()), { headers: { 'Accept': 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (mine !== seq) return;            /* an older answer arriving late */
+            items = json.suggestions || [];
+            active = -1;
+            render();
+          })
+          .catch(close);
+      }
+
+      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 180); });
+      input.addEventListener('focus', function () { if (!input.value.trim()) load(); });
+      input.addEventListener('keydown', function (event) {
+        if (list.hidden) return;
+        if (event.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); render(); event.preventDefault(); }
+        else if (event.key === 'ArrowUp') { active = Math.max(-1, active - 1); render(); event.preventDefault(); }
+        else if (event.key === 'Escape') { close(); }
+        else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); window.location.href = items[active].url; }
+      });
+      document.addEventListener('click', function (event) { if (!input.parentNode.contains(event.target)) close(); });
+    });
+  }
+
+  /* ------------------------------------------------- category guessing -- */
+  /* While a member writes a new listing's title, suggest its category. The
+     guess only fills an empty choice — it never overrides one they made. */
+  function initCategoryGuess() {
+    var select = document.querySelector('[data-category-guess]');
+    if (!select) return;
+    var form = select.form;
+    var title = form.elements.title, desc = form.elements.description;
+    var hint = form.querySelector('[data-category-hint]');
+    var chosenByHand = select.value !== '', filledByGuess = false, timer = null;
+
+    select.addEventListener('change', function () { chosenByHand = select.value !== ''; filledByGuess = false; if (hint) hint.hidden = true; });
+
+    function guess() {
+      if (chosenByHand || !title || title.value.trim().length < 3) return;
+      var url = select.getAttribute('data-guess-url') + '?title=' + encodeURIComponent(title.value) +
+                '&description=' + encodeURIComponent(desc ? desc.value.slice(0, 500) : '');
+      fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          if (chosenByHand || !json.guess) return;
+          select.value = String(json.guess.category_id);
+          filledByGuess = true;
+          if (hint) {
+            hint.hidden = false;
+            hint.textContent = 'Suggested from your title: ' + json.guess.name + '. Change it if it is wrong.';
+          }
+        })
+        .catch(function () {});
+    }
+
+    [title, desc].forEach(function (field) {
+      if (field) field.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(guess, 450); });
     });
   }
 
@@ -450,6 +753,11 @@
 
       priceGroup.style.display = needsPrice ? '' : 'none';
 
+      /* Available-from/until only means something for rentals and loans. */
+      document.querySelectorAll('[data-returnable-only]').forEach(function (el) {
+        el.style.display = (type === 'rent' || type === 'share') ? '' : 'none';
+      });
+
       if (label) {
         label.textContent = type === 'rent' ? 'Rent per day (Rs)' : 'Price (Rs)';
       }
@@ -620,6 +928,10 @@
     initDropdowns();
     initNavToggle();
     initImagePreview();
+    initListingFormChecks();
+    initAvailabilityCalendar();
+    initSearchSuggest();
+    initCategoryGuess();
     initPasswordToggles();
     initAvatarPreview();
     initModals();

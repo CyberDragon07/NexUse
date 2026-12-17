@@ -8,8 +8,11 @@
  * @var list<array<string, mixed>> $images
  * @var list<array<string, mixed>> $categories
  * @var array<string, string>      $errors
+ * @var list<array<string, mixed>> $periods  Offered rental periods
+ * @var list<array<string, mixed>> $bookings Accepted bookings
  */
 
+use App\Core\View;
 use App\Models\Listing;
 use App\Models\ListingImage;
 
@@ -38,7 +41,21 @@ $typeBlurbs = [
   <div class="alert alert-error"><span><?= e($errors['form']) ?></span></div>
 <?php endif; ?>
 
-<form method="post" action="<?= url('/listings/' . $id . '/edit') ?>" enctype="multipart/form-data" novalidate>
+<?php /* Why an administrator held or rejected it, so the owner knows what to change. */ ?>
+<?php if (in_array($listing['moderation_status'] ?? 'clear', ['held', 'rejected'], true)): ?>
+  <div class="alert alert-warning">
+    <span>
+      <strong><?= $listing['moderation_status'] === 'held' ? 'Waiting for review.' : 'Rejected by an administrator.' ?></strong>
+      <?= e((string) ($listing['moderation_note'] ?? '')) ?>
+      <?php if ($listing['moderation_status'] === 'rejected'): ?>
+        Saving your changes sends it back for another review.
+      <?php endif; ?>
+    </span>
+  </div>
+<?php endif; ?>
+
+<form method="post" action="<?= url('/listings/' . $id . '/edit') ?>" enctype="multipart/form-data" novalidate
+      data-listing-form data-existing-images="<?= count($images) ?>">
   <?= csrf_field() ?>
   <input type="hidden" name="image_id" id="image-id-field" value="">
 
@@ -98,12 +115,21 @@ $typeBlurbs = [
         <select id="item_condition" name="item_condition">
           <?php foreach (Listing::CONDITIONS as $c): ?>
             <option value="<?= e($c) ?>" <?= $field('item_condition') === $c ? 'selected' : '' ?>>
-              <?= e(condition_label($c)) ?>
+              <?= e(condition_label($c)) ?> — <?= e(condition_meaning($c)) ?>
             </option>
           <?php endforeach; ?>
         </select>
       </div>
     </div>
+  </div>
+
+  <?php View::partial('partials.condition_fields', [
+      'errors' => $errors,
+      'value'  => static fn(string $name, string $default = ''): string => $field($name),
+  ]); ?>
+
+  <div class="card mb-2">
+    <div class="card-head"><h2>Price, place and availability</h2></div>
 
     <div class="form-row">
       <div class="form-group" id="price-group">
@@ -146,7 +172,11 @@ $typeBlurbs = [
   </div>
 
   <div class="card mb-2">
-    <div class="card-head"><h2>Photos</h2></div>
+    <div class="card-head"><h2>Photos <span class="required-tag">at least one</span></h2></div>
+
+    <?php if (isset($errors['images'])): ?>
+      <p class="field-error mb-2"><?= e($errors['images']) ?></p>
+    <?php endif; ?>
 
     <?php if (!empty($images)): ?>
       <div class="flex flex-wrap mb-2" style="gap:12px;">
@@ -176,7 +206,9 @@ $typeBlurbs = [
         <?php endforeach; ?>
       </div>
     <?php else: ?>
-      <p class="muted small">No photos yet.</p>
+      <p class="muted small">
+        No photos yet. Listings now need at least one, so add a photo before you save.
+      </p>
     <?php endif; ?>
 
     <?php if (count($images) < ListingImage::MAX_PER_LISTING): ?>
@@ -190,6 +222,10 @@ $typeBlurbs = [
     <?php endif; ?>
   </div>
 
+  <?php View::partial('partials.proof_fields', ['errors' => $errors, 'listing' => $listing]); ?>
+
+  <p class="small muted" data-form-problems hidden></p>
+
   <div class="form-actions">
     <button type="submit" name="action" value="save" class="btn btn-lg">Save changes</button>
     <a class="btn btn-ghost" href="<?= url('/listings/' . $id) ?>">Cancel</a>
@@ -197,3 +233,61 @@ $typeBlurbs = [
        href="<?= url('/listings/' . $id . '/delete') ?>">Delete listing</a>
   </div>
 </form>
+
+<?php /* The availability calendar's owner side. Its own forms, so it sits
+         outside the main form above (forms cannot nest). */ ?>
+<?php if (is_returnable((string) $listing['listing_type'])): ?>
+  <div class="card mt-3" id="availability">
+    <div class="card-head"><h2>Available dates</h2></div>
+    <p class="small muted">
+      When people can rent or borrow this. With no periods it is offered on any date.
+      Accepted requests book their dates automatically, so you never need to block them here.
+    </p>
+
+    <?php if (empty($periods)): ?>
+      <p class="small"><strong>Offered any time.</strong></p>
+    <?php else: ?>
+      <ul class="period-list">
+        <?php foreach ($periods as $period): ?>
+          <li>
+            <span><?= e(short_date((string) $period['start_date'])) ?> – <?= e(short_date((string) $period['end_date'])) ?></span>
+            <form method="post" action="<?= url('/listings/' . $id . '/periods') ?>" class="inline-form">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="remove">
+              <input type="hidden" name="period_id" value="<?= (int) $period['period_id'] ?>">
+              <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red);"
+                      data-confirm="Remove this period?">Remove</button>
+            </form>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+
+    <form method="post" action="<?= url('/listings/' . $id . '/periods') ?>" class="flex flex-wrap gap-sm" style="align-items:flex-end;">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="add">
+      <div class="form-group mb-0">
+        <label for="period_start">From</label>
+        <input type="date" id="period_start" name="start_date" min="<?= date('Y-m-d') ?>" required>
+      </div>
+      <div class="form-group mb-0">
+        <label for="period_end">Until</label>
+        <input type="date" id="period_end" name="end_date" min="<?= date('Y-m-d') ?>" required>
+      </div>
+      <button type="submit" class="btn btn-secondary">Add period</button>
+    </form>
+
+    <?php if (!empty($bookings)): ?>
+      <h3 class="mt-3" style="font-size:14px;">Booked</h3>
+      <ul class="small mb-0">
+        <?php foreach ($bookings as $booking): ?>
+          <li>
+            <a href="<?= url('/requests/' . (int) $booking['request_id']) ?>">
+              <?= e(short_date((string) $booking['start_date'])) ?> – <?= e(short_date((string) $booking['return_date'])) ?>
+            </a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
