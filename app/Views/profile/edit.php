@@ -96,6 +96,15 @@ $field = static fn(string $name): string => (string) old($name, $user[$name] ?? 
       <?php endif; ?>
     </div>
 
+    <div class="form-group">
+      <label class="check">
+        <input type="checkbox" name="email_notifications" value="1"
+               <?= (int) old('email_notifications', $user['email_notifications'] ?? 1) === 1 ? 'checked' : '' ?>>
+        <span>Email me about requests, decisions, return reminders and new listings from people I follow</span>
+      </label>
+      <p class="field-hint">Everything still appears under Notifications here; this only stops the emails.</p>
+    </div>
+
     <div class="form-actions">
       <button type="submit" class="btn">Save changes</button>
       <a class="btn btn-ghost" href="<?= url('/profile') ?>">Cancel</a>

@@ -16,6 +16,13 @@ USE nexuse;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DELETE FROM account_suspensions;
+DELETE FROM email_outbox;
+DELETE FROM search_history;
+DELETE FROM follows;
+DELETE FROM listing_availability;
+DELETE FROM user_flags;
+DELETE FROM email_verifications;
 DELETE FROM messages;
 DELETE FROM conversations;
 DELETE FROM notifications;
@@ -57,6 +64,11 @@ INSERT INTO users (user_id, name, email, password_hash, phone, address, city, bi
 (13, 'Pradeep Kumara', 'pradeep@example.lk', '$2y$12$MZ9tf1ZQUckCdGrNYrhX7.ybla82yq/yh77JiMMuXLmK3WcKMDpfm', '0774561230', '77 Estate Road', 'Ratnapura', 'Grow vegetables on a small plot. Happy to lend garden tools to neighbours.', 'member', 'active', '2026-08-19 07:15:00'),
 (14, 'Ishara Madushani', 'ishara@example.lk', '$2y$12$MZ9tf1ZQUckCdGrNYrhX7.ybla82yq/yh77JiMMuXLmK3WcKMDpfm', '0729988776', '12 Hospital Road', 'Jaffna', 'Undergraduate. Sharing past papers and textbooks that got me through exams.', 'member', 'active', '2026-08-26 20:30:00'),
 (15, 'Sanjaya Rathnayake', 'sanjaya@example.lk', '$2y$12$MZ9tf1ZQUckCdGrNYrhX7.ybla82yq/yh77JiMMuXLmK3WcKMDpfm', '0788877665', '64 Hill Street', 'Badulla', 'Weekend hiker. My camping and cricket gear is idle most of the year.', 'member', 'active', '2026-09-02 10:50:00');
+
+
+-- Every demo account has a confirmed address, so the demo can post and request
+-- straight away. A member who registers through the site has to verify theirs.
+UPDATE users SET email_verified_at = created_at;
 
 
 -- ----------------------------------------------------------- categories ----

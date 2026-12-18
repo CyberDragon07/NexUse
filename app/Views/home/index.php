@@ -39,7 +39,8 @@ $steps = [
   <?php /* The main way in: search across every exchange type from the front page. */ ?>
   <form class="hero-search" method="get" action="<?= url('/browse') ?>" role="search">
     <label class="sr-only" for="hero-q">What are you looking for?</label>
-    <input type="search" id="hero-q" name="q" placeholder="What are you looking for? Laptop, drill, textbooks…">
+    <input type="search" id="hero-q" name="q" placeholder="What are you looking for? Laptop, drill, textbooks…"
+           autocomplete="off" data-suggest>
 
     <label class="sr-only" for="hero-type">Exchange type</label>
     <select id="hero-type" name="type">
@@ -130,6 +131,30 @@ $steps = [
     <?php endforeach; ?>
   </ol>
 </section>
+
+<?php /* Picked from what this member searched for before. */ ?>
+<?php if (!empty($forYou['listings'])): ?>
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Picked for you</h2>
+        <p class="muted small mb-0">
+          Because you searched for
+          <?= e(implode(', ', array_map(static fn (string $q): string => '“' . $q . '”', array_slice($forYou['queries'], 0, 3)))) ?>.
+        </p>
+      </div>
+      <form method="post" action="<?= url('/search/history/clear') ?>">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn btn-ghost btn-sm">Clear my search history</button>
+      </form>
+    </div>
+    <div class="listing-grid">
+      <?php foreach ($forYou['listings'] as $item): ?>
+        <?php App\Core\View::partial('partials.listing_card', ['item' => $item]); ?>
+      <?php endforeach; ?>
+    </div>
+  </section>
+<?php endif; ?>
 
 <?php foreach ($sections as $type => $items): ?>
   <?php [$heading, $blurb] = $sectionMeta[$type]; ?>

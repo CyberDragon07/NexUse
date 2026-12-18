@@ -21,3 +21,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# Outbound email written by the log driver, and the mail error log
+storage/

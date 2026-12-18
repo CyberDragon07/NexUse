@@ -16,10 +16,12 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Core\Upload;
 use App\Models\Complaint;
+use App\Models\Follow;
 use App\Models\ItemRequest;
 use App\Models\Listing;
 use App\Models\Notification;
 use App\Models\Review;
+use App\Models\Trust;
 use App\Models\User;
 
 class ProfileController extends Controller
@@ -54,7 +56,11 @@ class ProfileController extends Controller
             'navActive' => 'profile',
             'user'      => $user,
             'rating'    => User::rating($userId),
+            'trust'     => Trust::forUser($userId) ?? Trust::refresh($userId),
             'reviews'   => Review::about($userId),
+            'history'   => ItemRequest::historyFor($userId),
+            'following' => Follow::following($userId),
+            'followers' => Follow::followerCount($userId),
             'summary'   => [
                 'listings'   => Listing::count('user_id = ?', [$userId]),
                 'available'  => Listing::count("user_id = ? AND status = 'available'", [$userId]),
@@ -147,6 +153,8 @@ class ProfileController extends Controller
             'phone' => $phone !== '' ? $phone : null,
             'city'  => $city !== '' ? $city : null,
             'bio'   => $bio !== '' ? $bio : null,
+            // Notifications always appear in the app; this only stops the email copies.
+            'email_notifications' => Request::post('email_notifications') === '1' ? 1 : 0,
         ]);
 
         if ($avatarPath !== null) {
@@ -231,14 +239,55 @@ class ProfileController extends Controller
             'navActive'    => 'browse',
             'profile'      => $profile,
             'rating'       => User::rating($id),
+            'trust'        => Trust::forUser($id) ?? Trust::refresh($id),
             'distribution' => Review::distributionFor($id),
             'reviews'      => Review::about($id),
-            'listings'     => Listing::forUser($id, 'available'),
+            // Only what the member would see in Browse: nothing hidden, held or rejected.
+            'listings'     => Listing::forUser($id, 'available', true),
+            'history'      => ItemRequest::historyFor($id),
+            'isFollowing'  => Follow::isFollowing((int) Auth::id(), $id),
+            'followers'    => Follow::followerCount($id),
             'completed'    => ItemRequest::count(
                 "status = 'completed' AND (requester_id = ? OR owner_id = ?)",
                 [$id, $id]
             ),
         ]);
+    }
+
+    /**
+     * Follow a member, or stop following them.
+     */
+    public function follow(int $id): void
+    {
+        $user = Auth::requireLogin();
+        $this->requirePost('/users/' . $id);
+        $this->verifyCsrf();
+
+        $profile = User::find($id);
+
+        if ($profile === null || $profile['status'] !== 'active' || $id === (int) $user['user_id']) {
+            $this->notFound('That member could not be found.');
+        }
+
+        $now = Follow::toggle((int) $user['user_id'], $id);
+
+        if ($now) {
+            // In-app only: an email for every new follower would be noise.
+            Notification::raise(
+                $id,
+                'follow',
+                $user['name'] . ' is following you',
+                'They will hear when you list something new.',
+                '/users/' . (int) $user['user_id'],
+                'none'
+            );
+        }
+
+        $first = explode(' ', (string) $profile['name'])[0];
+        $this->flash('success', $now
+            ? 'You are following ' . $first . '. You will be notified when they list something new.'
+            : 'You are no longer following ' . $first . '.');
+        $this->back('/users/' . $id);
     }
 
     /**

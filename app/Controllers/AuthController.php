@@ -13,7 +13,10 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Config;
+use App\Core\Mailer;
 use App\Core\Session;
+use App\Models\EmailVerification;
 use App\Models\Notification;
 use App\Models\User;
 
@@ -86,19 +89,121 @@ class AuthController extends Controller
             $city !== '' ? $city : null
         );
 
-        // Signed in straight away — there is no email verification step.
+        /* Signed in straight away, so they can look around — but posting,
+           requesting and messaging wait until the address is confirmed. */
         Auth::login($userId);
 
         Notification::raise(
             $userId,
             'system',
             'Welcome to NexUse',
-            'Post something you no longer use, or browse what your neighbours have offered.',
-            '/browse'
+            'Confirm your email address, then post something you no longer use or browse what your neighbours have offered.',
+            '/email/verify'
         );
 
+        $result = EmailVerification::send((array) User::find($userId));
+
         $this->flash('success', 'Account created. Welcome to NexUse, ' . explode(' ', $name)[0] . '.');
-        $this->redirect('/');
+        $this->flashVerificationResult($result, $email);
+        $this->redirect('/email/verify');
+    }
+
+    /* ------------------------------------------------ email verification -- */
+
+    /**
+     * GET with a token: confirm the address. GET without one: the page that
+     * tells an unconfirmed member what to do next.
+     */
+    public function verifyEmail(): void
+    {
+        $token = Request::queryString('token');
+
+        if ($token !== '') {
+            $verified = EmailVerification::consume($token);
+
+            if ($verified === null) {
+                $this->flash('error', 'That link has expired or has already been used. Sign in and ask for a new one.');
+                $this->redirect(Auth::check() ? '/email/verify' : '/login');
+            }
+
+            Notification::raise(
+                (int) $verified['user_id'],
+                'system',
+                'Email address confirmed',
+                'Your profile now shows a confirmed email address. You can post, request and message.',
+                '/profile'
+            );
+
+            $this->flash('success', 'Thank you — your email address is confirmed.');
+            $this->redirect(Auth::check() ? '/' : '/login');
+        }
+
+        $user = Auth::requireLogin();
+
+        if (is_verified($user)) {
+            $this->flash('info', 'Your email address is already confirmed.');
+            $this->redirect('/profile');
+        }
+
+        $this->view('auth.verify', [
+            'pageTitle' => 'Confirm your email',
+            'formWidth' => true,
+            'user'      => $user,
+            'wait'      => EmailVerification::secondsUntilResend((int) $user['user_id']),
+            'driver'    => Mailer::driver(),
+        ]);
+    }
+
+    /**
+     * Send a fresh link.
+     */
+    public function resendVerification(): void
+    {
+        $user = Auth::requireLogin();
+        $this->requirePost('/email/verify');
+        $this->verifyCsrf();
+
+        if (is_verified($user)) {
+            $this->redirect('/profile');
+        }
+
+        $wait = EmailVerification::secondsUntilResend((int) $user['user_id']);
+
+        if ($wait > 0) {
+            $this->flash('error', 'Please wait ' . $wait . ' seconds before asking for another link.');
+            $this->redirect('/email/verify');
+        }
+
+        $this->flashVerificationResult(EmailVerification::send($user), (string) $user['email']);
+        $this->redirect('/email/verify');
+    }
+
+    /**
+     * Say what happened to the email.
+     *
+     * With the log driver nothing leaves the machine, so on a development
+     * setup (debug on) the link is shown on screen as well — otherwise a demo
+     * would need someone to dig an .eml file out of storage/mail.
+     *
+     * @param array{sent: bool, link: string, error: string} $result
+     */
+    private function flashVerificationResult(array $result, string $email): void
+    {
+        if (!$result['sent']) {
+            $this->flash('error', 'We could not send the confirmation email just now. Try "Send a new link" in a minute.'
+                . (Config::get('debug') ? ' (' . $result['error'] . ')' : ''));
+
+            return;
+        }
+
+        if (Mailer::driver() === 'log') {
+            $this->flash('info', 'Email is in log mode, so the message was saved to storage/mail instead of sent.'
+                . (Config::get('debug') ? ' Development link: ' . $result['link'] : ''));
+
+            return;
+        }
+
+        $this->flash('info', 'We sent a confirmation link to ' . $email . '. Check your inbox, and the spam folder.');
     }
 
     /**
@@ -138,7 +243,7 @@ class AuthController extends Controller
 
         if ($user['status'] === 'suspended') {
             $this->redirectWithErrors('/login', [
-                'form' => 'That account has been suspended. Contact the administrator.',
+                'form' => deactivated_message($user),
             ]);
         }
 

@@ -9,6 +9,10 @@
 (function () {
   'use strict';
 
+  /* The path the site is served from ('' at the root, '/nexuse' under XAMPP),
+     for the few requests scripts make themselves. */
+  var BASE = document.documentElement.getAttribute('data-base') || '';
+
   /* Tells the stylesheet that JavaScript is running — see the dialogs. */
   document.documentElement.classList.add('js');
 
@@ -177,6 +181,305 @@
 
         target.appendChild(img);
       });
+    });
+  }
+
+  /* ------------------------------------------- listing form checks ----- */
+  /* The same rules the server applies, run before the upload starts, so a
+     member is not made to wait for five photos to send only to be told the
+     defects box was empty. The server still checks everything: this is a
+     convenience, not the guard. */
+  function initListingFormChecks() {
+    var form = document.querySelector('[data-listing-form]');
+    if (!form) return;
+
+    var box = form.querySelector('[data-form-problems]');
+
+    function val(name) {
+      var field = form.elements[name];
+      return field ? String(field.value || '').trim() : '';
+    }
+
+    form.addEventListener('submit', function (event) {
+      /* Remove-photo, make-main and remove-proof buttons skip the checks. */
+      var submitter = event.submitter;
+      if (submitter && submitter.hasAttribute('formnovalidate')) return;
+
+      var problems = [];
+      var existing = parseInt(form.getAttribute('data-existing-images') || '0', 10);
+      var input = form.querySelector('input[name="images[]"]');
+      var chosen = input && input.files ? input.files.length : 0;
+      var condition = val('item_condition');
+      var defects = val('defects');
+      var saysNone = /^\s*(none|no|nil|n\/a|na|nothing|no defects?|no faults?|none that i know of)\s*[.!]?\s*$/i;
+
+      if (val('title') === '') problems.push('Give the item a title.');
+      if (val('description').length < 20) problems.push('Describe the item in at least 20 characters.');
+      if (existing + chosen < 1) problems.push('Add at least one photo of the item.');
+      if (defects === '') {
+        problems.push('Describe any defects, or write "None that I know of".');
+      } else if ((condition === 'fair' || condition === 'poor') && (defects.length < 10 || saysNone.test(defects))) {
+        problems.push('You graded it ' + condition + ', so say what the faults are.');
+      }
+      if (val('item_age') === '') problems.push('Say roughly how old the item is.');
+      if (val('usage_level') === '') {
+        problems.push('Say how much the item has been used.');
+      } else if (condition === 'new' && val('usage_level') !== 'unused') {
+        problems.push('A New item has never been used. Choose "Never used", or grade it Like new.');
+      }
+
+      if (problems.length === 0) {
+        if (box) box.hidden = true;
+        return;
+      }
+
+      event.preventDefault();
+
+      if (box) {
+        box.innerHTML = '';
+        box.className = 'alert alert-error';
+        var list = document.createElement('ul');
+        list.style.margin = '0';
+        problems.forEach(function (text) {
+          var item = document.createElement('li');
+          item.textContent = text;
+          list.appendChild(item);
+        });
+        var lead = document.createElement('strong');
+        lead.textContent = 'Not published yet. Please fix:';
+        box.appendChild(lead);
+        box.appendChild(list);
+        box.hidden = false;
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
+  /* ------------------------------------------- availability calendar -- */
+  /* Draws a month at a time from the listing's periods and bookings, lets a
+     member click a start and an end day, and asks the server whether those
+     dates are free — the same check the request is validated with — so the
+     answer while choosing is the answer on sending. */
+  function initAvailabilityCalendar() {
+    var box = document.querySelector('[data-calendar]');
+    var dataEl = document.querySelector('[data-calendar-data]');
+    if (!box || !dataEl) return;
+
+    var data;
+    try { data = JSON.parse(dataEl.textContent); } catch (e) { return; }
+
+    var form = document.querySelector('[data-request-dates]');
+    var startIn = form ? form.querySelector('[data-cal-start]') : null;
+    var endIn = form ? form.querySelector('[data-cal-end]') : null;
+    var result = form ? form.querySelector('[data-cal-result]') : null;
+    var submit = form ? form.querySelector('[data-request-submit]') : null;
+
+    var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                  'August', 'September', 'October', 'November', 'December'];
+
+    function iso(d) {
+      var m = d.getMonth() + 1, day = d.getDate();
+      return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+    function inRange(day, ranges) {
+      for (var i = 0; i < ranges.length; i++) {
+        if (day >= ranges[i].start && day <= ranges[i].end) return true;
+      }
+      return false;
+    }
+    function stateOf(day) {
+      if (day < data.today) return 'past';
+      if (inRange(day, data.booked)) return 'booked';
+      if (data.periods.length && !inRange(day, data.periods)) return 'off';
+      return 'free';
+    }
+
+    /* Open on the month of the first offered day, or this month. */
+    var first = data.periods.length && data.periods[0].start > data.today ? data.periods[0].start : data.today;
+    var view = new Date(first + 'T00:00:00');
+    view.setDate(1);
+
+    function draw() {
+      var y = view.getFullYear(), m = view.getMonth();
+      var start = startIn ? startIn.value : '';
+      var end = endIn ? endIn.value : '';
+      var html = '<div class="cal-head">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-cal-prev aria-label="Previous month">‹</button>' +
+        '<strong>' + MONTHS[m] + ' ' + y + '</strong>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-cal-next aria-label="Next month">›</button></div>' +
+        '<div class="cal-grid">';
+      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(function (d) { html += '<span class="cal-dow">' + d + '</span>'; });
+
+      var lead = (new Date(y, m, 1).getDay() + 6) % 7;
+      for (var i = 0; i < lead; i++) html += '<span></span>';
+
+      var days = new Date(y, m + 1, 0).getDate();
+      for (var d = 1; d <= days; d++) {
+        var day = iso(new Date(y, m, d));
+        var st = stateOf(day);
+        var picked = start && day >= start && day <= (end || start);
+        html += '<button type="button" class="cal-day cal-' + st + (picked ? ' cal-pick' : '') + '"' +
+          (st === 'free' && form ? '' : ' disabled') + ' data-day="' + day + '" title="' +
+          ({ free: 'Available', booked: 'Booked', off: 'Not offered', past: 'Past' })[st] + '">' + d + '</button>';
+      }
+      box.innerHTML = html + '</div>';
+    }
+
+    box.addEventListener('click', function (event) {
+      var t = event.target;
+      if (t.hasAttribute('data-cal-prev')) { view.setMonth(view.getMonth() - 1); draw(); return; }
+      if (t.hasAttribute('data-cal-next')) { view.setMonth(view.getMonth() + 1); draw(); return; }
+      var day = t.getAttribute('data-day');
+      if (!day || !startIn || !endIn) return;
+
+      /* First click picks the start; the second the end. A click before the
+         start begins again. */
+      if (!startIn.value || endIn.value || day < startIn.value) {
+        startIn.value = day;
+        endIn.value = '';
+      } else {
+        endIn.value = day;
+      }
+      endIn.min = startIn.value;
+      draw();
+      check();
+    });
+
+    var timer = null;
+    function check() {
+      if (!form || !result) return;
+      if (!startIn.value || !endIn.value) {
+        result.className = 'small cal-result';
+        result.textContent = startIn.value ? 'Now pick the return date.' : 'Pick dates here or on the calendar to check they are free.';
+        if (submit) submit.disabled = false;
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var url = form.getAttribute('data-check-url') + '?start=' + encodeURIComponent(startIn.value) +
+                  '&end=' + encodeURIComponent(endIn.value);
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (json.calendar) { data = json.calendar; draw(); }
+            result.className = 'small cal-result ' + (json.ok ? 'is-ok' : 'is-bad');
+            result.textContent = (json.ok ? '✓ ' : '✗ ') + json.reason;
+            if (submit) submit.disabled = !json.ok;
+          })
+          .catch(function () { if (submit) submit.disabled = false; });
+      }, 200);
+    }
+
+    if (startIn && endIn) {
+      startIn.addEventListener('change', function () { endIn.min = startIn.value; draw(); check(); });
+      endIn.addEventListener('change', function () { draw(); check(); });
+    }
+
+    draw();
+    if (startIn && startIn.value && endIn.value) check();
+  }
+
+  /* ------------------------------------------------ search suggestions -- */
+  /* A dropdown under every search box marked data-suggest: your recent
+     searches, matching categories and matching listing titles. Arrow keys move
+     through it, Enter opens one, Escape closes it. Without JavaScript the box
+     is an ordinary search field. */
+  function initSearchSuggest() {
+    document.querySelectorAll('[data-suggest]').forEach(function (input) {
+      var list = document.createElement('ul');
+      list.className = 'suggest-list';
+      list.setAttribute('role', 'listbox');
+      list.hidden = true;
+      input.parentNode.classList.add('suggest-host');
+      input.parentNode.appendChild(list);
+      input.setAttribute('aria-autocomplete', 'list');
+
+      var items = [], active = -1, timer = null, seq = 0;
+      var KIND = { recent: 'Recent', category: 'Category', listing: '' };
+
+      function close() { list.hidden = true; active = -1; }
+
+      function render() {
+        list.innerHTML = '';
+        if (!items.length) { close(); return; }
+        items.forEach(function (item, i) {
+          var li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          li.className = 'suggest-' + item.kind + (i === active ? ' is-active' : '');
+          var a = document.createElement('a');
+          a.href = item.url;
+          a.textContent = item.label;
+          li.appendChild(a);
+          if (KIND[item.kind]) {
+            var tag = document.createElement('span');
+            tag.className = 'suggest-kind';
+            tag.textContent = KIND[item.kind];
+            li.appendChild(tag);
+          }
+          list.appendChild(li);
+        });
+        list.hidden = false;
+      }
+
+      function load() {
+        var mine = ++seq;
+        fetch(BASE + '/search/suggest?q=' + encodeURIComponent(input.value.trim()), { headers: { 'Accept': 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (mine !== seq) return;            /* an older answer arriving late */
+            items = json.suggestions || [];
+            active = -1;
+            render();
+          })
+          .catch(close);
+      }
+
+      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 180); });
+      input.addEventListener('focus', function () { if (!input.value.trim()) load(); });
+      input.addEventListener('keydown', function (event) {
+        if (list.hidden) return;
+        if (event.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); render(); event.preventDefault(); }
+        else if (event.key === 'ArrowUp') { active = Math.max(-1, active - 1); render(); event.preventDefault(); }
+        else if (event.key === 'Escape') { close(); }
+        else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); window.location.href = items[active].url; }
+      });
+      document.addEventListener('click', function (event) { if (!input.parentNode.contains(event.target)) close(); });
+    });
+  }
+
+  /* ------------------------------------------------- category guessing -- */
+  /* While a member writes a new listing's title, suggest its category. The
+     guess only fills an empty choice — it never overrides one they made. */
+  function initCategoryGuess() {
+    var select = document.querySelector('[data-category-guess]');
+    if (!select) return;
+    var form = select.form;
+    var title = form.elements.title, desc = form.elements.description;
+    var hint = form.querySelector('[data-category-hint]');
+    var chosenByHand = select.value !== '', filledByGuess = false, timer = null;
+
+    select.addEventListener('change', function () { chosenByHand = select.value !== ''; filledByGuess = false; if (hint) hint.hidden = true; });
+
+    function guess() {
+      if (chosenByHand || !title || title.value.trim().length < 3) return;
+      var url = select.getAttribute('data-guess-url') + '?title=' + encodeURIComponent(title.value) +
+                '&description=' + encodeURIComponent(desc ? desc.value.slice(0, 500) : '');
+      fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          if (chosenByHand || !json.guess) return;
+          select.value = String(json.guess.category_id);
+          filledByGuess = true;
+          if (hint) {
+            hint.hidden = false;
+            hint.textContent = 'Suggested from your title: ' + json.guess.name + '. Change it if it is wrong.';
+          }
+        })
+        .catch(function () {});
+    }
+
+    [title, desc].forEach(function (field) {
+      if (field) field.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(guess, 450); });
     });
   }
 
@@ -356,6 +659,151 @@
     if (window.location.hash === '#' + id) open(null);
   }
 
+  /* ------------------------------------------------ category dialogs -- */
+  /* Admin › Categories. Rename fills one shared dialog from the JSON the page
+     carries, so no reload; both dialogs preview the slug and say at once when
+     a name is already taken — the same rules the server applies. */
+  function initCategoryDialogs() {
+    var dataEl = document.getElementById('category-data');
+    var edit   = document.getElementById('category-edit');
+    var add    = document.getElementById('category-add');
+    if (!dataEl || !edit || !add || !edit.nexuseOpen) return;
+
+    var categories = JSON.parse(dataEl.textContent).categories || {};
+    var editingId  = null;
+
+    function slugify(value) {
+      return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
+    function takenBy(slug, ignoreId) {
+      for (var id in categories) {
+        if (Object.prototype.hasOwnProperty.call(categories, id)
+            && categories[id].slug === slug && Number(id) !== ignoreId) {
+          return categories[id];
+        }
+      }
+      return null;
+    }
+
+    function focusName(modal) {
+      setTimeout(function () {
+        var input = modal.querySelector('[data-cat-name]');
+        if (input) { input.focus(); input.select(); }
+      }, 30);
+    }
+
+    /* Checks the name while typing. isEdit: compare with the current name. */
+    function wire(modal, isEdit) {
+      var input   = modal.querySelector('[data-cat-name]');
+      var warning = modal.querySelector('[data-cat-warning]');
+      var preview = modal.querySelector('[data-cat-slug-new]');
+      var submit  = modal.querySelector('[type="submit"]');
+
+      function check() {
+        var name = input.value.trim();
+        var slug = slugify(name);
+        var message = '';
+        var current = isEdit && editingId !== null ? categories[editingId] : null;
+        var clash = slug ? takenBy(slug, isEdit ? editingId : -1) : null;
+
+        if (name !== '' && slug === '') {
+          message = 'Use at least one letter or number.';
+        } else if (clash) {
+          message = '“' + clash.name + '” already uses that name.';
+        }
+
+        preview.textContent = slug || '—';
+        warning.textContent = message;
+        warning.hidden = message === '';
+        input.classList.toggle('has-error', message !== '');
+        submit.disabled = message !== '' || name === '' || (current !== null && name === current.name);
+      }
+
+      input.addEventListener('input', check);
+      modal.nexuseCheck = check;
+      return check;
+    }
+
+    var checkAdd  = wire(add, false);
+    var checkEdit = wire(edit, true);
+
+    function fill(id) {
+      var c = categories[id];
+      if (!c) return false;
+      editingId = Number(id);
+
+      edit.querySelectorAll('[data-cat]').forEach(function (element) {
+        element.textContent = c[element.getAttribute('data-cat')];
+      });
+      edit.querySelectorAll('[data-cat-href]').forEach(function (element) {
+        element.setAttribute('href', c[element.getAttribute('data-cat-href')] || '#');
+      });
+      edit.querySelectorAll('[data-cat-when-set]').forEach(function (element) {
+        element.hidden = !c[element.getAttribute('data-cat-when-set')];
+      });
+      edit.querySelectorAll('[data-cat-when-empty]').forEach(function (element) {
+        element.hidden = !!c[element.getAttribute('data-cat-when-empty')];
+      });
+
+      edit.querySelector('[data-cat-form]').setAttribute('action', c.update_url);
+      edit.querySelector('[data-cat-name]').value = c.name;
+      checkEdit();
+      return true;
+    }
+
+    document.querySelectorAll('[data-category-edit]').forEach(function (trigger) {
+      trigger.addEventListener('click', function (event) {
+        if (!fill(trigger.getAttribute('data-category-edit'))) return;
+        event.preventDefault();
+        edit.nexuseOpen(trigger);
+        focusName(edit);
+      });
+    });
+
+    document.querySelectorAll('[data-modal-open="category-add"]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        checkAdd();
+        focusName(add);
+      });
+    });
+
+    /* Back from the server with an error: the dialog opened itself from the
+       #hash. Keep the server's message, and put the cursor in the field. */
+    var editMatch = /[?&]edit=(\d+)/.exec(window.location.search);
+    if (editMatch && categories[editMatch[1]]) {
+      editingId = Number(editMatch[1]);
+    }
+    if (window.location.hash === '#category-edit' && editingId !== null) {
+      var serverName = edit.querySelector('[data-cat-name]').value;
+      fill(editingId);
+      edit.querySelector('[data-cat-name]').value = serverName;
+      var serverError = edit.querySelector('[data-cat-warning]').textContent;
+      checkEdit();
+      if (serverError && edit.querySelector('[data-cat-warning]').hidden) {
+        edit.querySelector('[data-cat-warning]').textContent = serverError;
+        edit.querySelector('[data-cat-warning]').hidden = false;
+      }
+      focusName(edit);
+    } else if (window.location.hash === '#category-add') {
+      var addError = add.querySelector('[data-cat-warning]').textContent;
+      checkAdd();
+      if (addError && add.querySelector('[data-cat-warning]').hidden) {
+        add.querySelector('[data-cat-warning]').textContent = addError;
+        add.querySelector('[data-cat-warning]').hidden = false;
+        add.querySelector('[type="submit"]').disabled = false;
+      }
+      focusName(add);
+    }
+
+    /* Clear the ?edit= the no-JavaScript route left in the address. */
+    edit.addEventListener('nexuse:closed', function () {
+      if (/[?&]edit=/.test(window.location.search)) {
+        history.replaceState(null, '', window.location.pathname);
+      }
+    });
+  }
+
   /* A Copy button beside each bank detail in the donation dialog. Built here,
      not in the HTML, so there is no dead button when scripting is off. */
   function initCopyButtons() {
@@ -449,6 +897,11 @@
       var needsPrice = type === 'sell' || type === 'rent';
 
       priceGroup.style.display = needsPrice ? '' : 'none';
+
+      /* Available-from/until only means something for rentals and loans. */
+      document.querySelectorAll('[data-returnable-only]').forEach(function (el) {
+        el.style.display = (type === 'rent' || type === 'share') ? '' : 'none';
+      });
 
       if (label) {
         label.textContent = type === 'rent' ? 'Rent per day (Rs)' : 'Price (Rs)';
@@ -620,10 +1073,15 @@
     initDropdowns();
     initNavToggle();
     initImagePreview();
+    initListingFormChecks();
+    initAvailabilityCalendar();
+    initSearchSuggest();
+    initCategoryGuess();
     initPasswordToggles();
     initAvatarPreview();
     initModals();
     initConfirms();          /* after initModals(): it drives one of them */
+    initCategoryDialogs();   /* after initModals(): it opens the rename one */
     initCopyButtons();
     initGallery();
     initListingTypeFields();

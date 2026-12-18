@@ -6,10 +6,14 @@
  *
  * @var array<string, mixed>              $profile
  * @var array{average: float|null, count: int} $rating
+ * @var array<string, mixed>                   $trust
  * @var array<int, int>                   $distribution
  * @var list<array<string, mixed>>        $reviews
  * @var list<array<string, mixed>>        $listings
  * @var int                               $completed
+ * @var list<array<string, mixed>>        $history
+ * @var bool                              $isFollowing
+ * @var int                               $followers
  */
 
 use App\Core\View;
@@ -30,7 +34,8 @@ $totalRatings = max(1, array_sum($distribution));
       <p class="subtitle mb-1">
         <?= e($profile['city'] ?: 'Sri Lanka') ?> ·
         member since <?= e(short_date((string) $profile['created_at'])) ?> ·
-        <?= (int) $completed ?> completed exchange<?= $completed === 1 ? '' : 's' ?>
+        <?= (int) $completed ?> completed exchange<?= $completed === 1 ? '' : 's' ?> ·
+        <?= (int) $followers ?> follower<?= $followers === 1 ? '' : 's' ?>
       </p>
       <div class="rating-line">
         <?php if ($rating['average'] !== null): ?>
@@ -39,11 +44,32 @@ $totalRatings = max(1, array_sum($distribution));
         <?php else: ?>
           <span class="muted small">No reviews yet</span>
         <?php endif; ?>
+
+        <?php /* The band belongs beside the stars: a rating says how people felt,
+                 the band says what this account has actually done. */ ?>
+        <span class="trust-band trust-<?= e((string) $trust['band']) ?>">
+          <?= e(App\Models\Trust::label((string) $trust['band'])) ?>
+        </span>
+
+        <?php if (is_verified($profile)): ?>
+          <span class="verified-badge" title="This member confirmed their email address">✓ Email verified</span>
+        <?php else: ?>
+          <span class="small muted">Email not verified</span>
+        <?php endif; ?>
       </div>
     </div>
   </div>
   <?php if (is_logged_in()): ?>
-    <a class="btn btn-ghost btn-sm" href="<?= url('/complaints/report?user=' . $id) ?>">Report this member</a>
+    <div class="btn-row">
+      <?php /* Following means hearing when they list something new. */ ?>
+      <form method="post" action="<?= url('/users/' . $id . '/follow') ?>">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn <?= $isFollowing ? 'btn-secondary' : '' ?> btn-sm">
+          <?= $isFollowing ? '✓ Following' : '+ Follow' ?>
+        </button>
+      </form>
+      <a class="btn btn-ghost btn-sm" href="<?= url('/complaints/report?user=' . $id) ?>">Report this member</a>
+    </div>
   <?php endif; ?>
 </div>
 
@@ -55,6 +81,12 @@ $totalRatings = max(1, array_sum($distribution));
 
 <div class="split">
   <aside>
+    <?php /* The score, with its working shown — see the partial. */ ?>
+    <div class="card mb-2">
+      <h3 style="font-size:14px;">Trust score</h3>
+      <?php View::partial('partials.trust_panel', ['trust' => $trust]); ?>
+    </div>
+
     <div class="card">
       <h3 style="font-size:14px;">Rating breakdown</h3>
       <?php if ($rating['count'] === 0): ?>
@@ -94,6 +126,19 @@ $totalRatings = max(1, array_sum($distribution));
         </div>
       </section>
     <?php endif; ?>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Transaction history</h2>
+      </div>
+      <div class="card">
+        <?php View::partial('partials.transaction_history', [
+            'history' => $history,
+            'userId'  => $id,
+            'total'   => (int) $completed,
+        ]); ?>
+      </div>
+    </section>
 
     <section class="section">
       <div class="section-head"><h2>Reviews</h2></div>

@@ -73,7 +73,7 @@ class Auth
 
         if ($user['status'] === 'suspended') {
             Session::destroy();
-            Session::flash('error', 'Your account has been suspended. Contact the administrator.');
+            Session::flash('error', deactivated_message($user));
 
             return null;
         }
@@ -118,6 +118,32 @@ class Auth
             Session::put('redirect_after_login', Request::uri());
             Session::flash('error', 'Please sign in to continue.');
             self::redirect('/login');
+        }
+
+        return $user;
+    }
+
+    /**
+     * Require a member whose email address is confirmed.
+     *
+     * Guards the actions another member has to trust: posting an item, asking
+     * for one, and opening a conversation. Looking around needs no address.
+     * Administrators are exempt — their accounts are made by other admins.
+     *
+     * @param  string $doing What they were trying to do, for the message.
+     * @return array<string, mixed>
+     */
+    public static function requireVerified(string $doing = 'do that'): array
+    {
+        $user = self::requireLogin();
+
+        if ($user['role'] !== 'admin' && empty($user['email_verified_at'])) {
+            Session::flash(
+                'error',
+                'Please confirm your email address before you ' . $doing
+                . '. We sent a link to ' . $user['email'] . '.'
+            );
+            self::redirect('/email/verify');
         }
 
         return $user;

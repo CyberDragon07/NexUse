@@ -26,7 +26,9 @@ use App\Core\Session;
 use App\Models\ItemRequest;
 use App\Models\Notification;
 use App\Models\Review;
+use App\Models\Trust;
 use App\Models\User;
+use App\Models\UserFlag;
 
 class ReviewController extends Controller
 {
@@ -118,6 +120,15 @@ class ReviewController extends Controller
             'comment'     => $comment !== '' ? $comment : null,
         ]);
 
+        /* Their rating is a quarter of the trust score, so it moves now rather
+           than waiting for the next scheduled run. */
+        Trust::refresh($revieweeId);
+
+        // A run of low ratings is one of the patterns an administrator is told about.
+        if ($rating <= 2) {
+            UserFlag::check($revieweeId);
+        }
+
         Notification::raise(
             $revieweeId,
             'review',
@@ -175,6 +186,8 @@ class ReviewController extends Controller
             'comment' => $comment !== '' ? $comment : null,
         ]);
 
+        Trust::refresh((int) $review['reviewee_id']);
+
         $this->flash('success', 'Review updated.');
         $this->redirect('/reviews?tab=written');
     }
@@ -214,6 +227,8 @@ class ReviewController extends Controller
                 '/profile'
             );
         }
+
+        Trust::refresh((int) $review['reviewee_id']);
 
         $this->flash('success', 'Review deleted.');
         $this->redirect($isAuthor ? '/reviews?tab=written' : '/admin');

@@ -19,6 +19,10 @@ $icons = [
     'complaint' => '🛡️',
     'broadcast' => '📢',
     'system'    => '🔔',
+    'message'   => '💬',
+    'reminder'  => '⏰',
+    'listing'   => '🏷️',
+    'follow'    => '👤',
 ];
 ?>
 

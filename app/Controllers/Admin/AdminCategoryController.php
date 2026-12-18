@@ -22,11 +22,18 @@ class AdminCategoryController extends Controller
     {
         Auth::requireAdmin();
 
+        $details = Category::details();
+        $editId  = Request::queryInt('edit');
+
         $this->view('admin.categories', [
             'pageTitle'  => 'Categories',
             'navActive'  => 'admin',
             'adminNav'   => 'categories',
-            'categories' => Category::withCounts(),
+            'categories' => array_values($details),
+            'details'    => $details,
+            // Without JavaScript the Rename link reloads the page with
+            // ?edit=ID#category-edit, and the dialog is filled in here.
+            'editing'    => $editId !== null ? ($details[$editId] ?? null) : null,
             'errors'     => Session::takeErrors(),
         ]);
     }
@@ -37,26 +44,15 @@ class AdminCategoryController extends Controller
         $this->requirePost('/admin/categories');
         $this->verifyCsrf();
 
-        $name = Request::post('name');
-        $slug = Category::slugify($name);
+        $name  = Request::post('name');
+        $error = $this->nameError($name);
 
-        $errors = [];
-
-        if ($name === '') {
-            $errors['name'] = 'Enter a category name.';
-        } elseif (mb_strlen($name) > 80) {
-            $errors['name'] = 'Keep the name under 80 characters.';
-        } elseif ($slug === '') {
-            $errors['name'] = 'That name contains no usable characters.';
-        } elseif (Category::slugTaken($slug)) {
-            $errors['name'] = 'A category with that name already exists.';
+        if ($error !== null) {
+            // The hash reopens the Add dialog with the error showing.
+            $this->redirectWithErrors('/admin/categories#category-add', ['name' => $error]);
         }
 
-        if (!empty($errors)) {
-            $this->redirectWithErrors('/admin/categories', $errors);
-        }
-
-        Category::create(['name' => $name, 'slug' => $slug]);
+        Category::create(['name' => $name, 'slug' => Category::slugify($name)]);
 
         $this->flash('success', 'Category "' . $name . '" added.');
         $this->redirect('/admin/categories');
@@ -75,22 +71,49 @@ class AdminCategoryController extends Controller
         }
 
         $name = Request::post('name');
+
+        if ($name === $category['name']) {
+            $this->flash('info', 'The name was not changed.');
+            $this->redirect('/admin/categories');
+        }
+
+        $error = $this->nameError($name, $id);
+
+        if ($error !== null) {
+            $this->redirectWithErrors('/admin/categories?edit=' . $id . '#category-edit', ['rename' => $error]);
+        }
+
+        Category::update($id, ['name' => $name, 'slug' => Category::slugify($name)]);
+
+        $this->flash('success', 'Renamed "' . $category['name'] . '" to "' . $name . '".');
+        $this->redirect('/admin/categories');
+    }
+
+    /**
+     * What is wrong with this name, or null. The same rules for adding and
+     * renaming.
+     */
+    private function nameError(string $name, ?int $ignoreId = null): ?string
+    {
         $slug = Category::slugify($name);
 
-        if ($name === '' || $slug === '') {
-            $this->flash('error', 'Enter a valid category name.');
-            $this->redirect('/admin/categories');
+        if ($name === '') {
+            return 'Enter a category name.';
         }
 
-        if (Category::slugTaken($slug, $id)) {
-            $this->flash('error', 'Another category already uses that name.');
-            $this->redirect('/admin/categories');
+        if (mb_strlen($name) > 80) {
+            return 'Keep the name under 80 characters.';
         }
 
-        Category::update($id, ['name' => $name, 'slug' => $slug]);
+        if ($slug === '') {
+            return 'Use at least one letter or number.';
+        }
 
-        $this->flash('success', 'Category renamed.');
-        $this->redirect('/admin/categories');
+        if (Category::slugTaken($slug, $ignoreId)) {
+            return 'A category with that name already exists.';
+        }
+
+        return null;
     }
 
     public function destroy(int $id): void

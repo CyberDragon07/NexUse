@@ -47,7 +47,7 @@ $typeColours = ['sell' => '', 'rent' => 'amber', 'share' => 'violet', 'donate' =
         <div class="value"><?= number_format($stats['users']) ?></div>
         <div class="foot">
           <?= (int) $stats['members'] ?> members
-          <?php if ($stats['suspended'] > 0): ?>· <?= (int) $stats['suspended'] ?> suspended<?php endif; ?>
+          <?php if ($stats['suspended'] > 0): ?>· <?= (int) $stats['suspended'] ?> deactivated<?php endif; ?>
         </div>
       </div>
       <div class="stat accent-green">
@@ -97,12 +97,14 @@ $typeColours = ['sell' => '', 'rent' => 'amber', 'share' => 'violet', 'donate' =
               'completed' => '',
               'rejected'  => 'violet',
               'withdrawn' => 'violet',
+              'cancelled' => 'violet',
+              'expired'   => '',
           ];
           ?>
           <?php foreach ($statusColours as $status => $colour): ?>
             <?php $count = $requestStatus[$status] ?? 0; ?>
             <div class="bar-row">
-              <span class="bar-label"><?= e($status === 'rejected' ? 'Declined' : ucfirst($status)) ?></span>
+              <span class="bar-label"><?= e(request_status(['status' => $status])[0]) ?></span>
               <span class="bar-track">
                 <span class="bar-fill <?= $colour ?>"
                       style="width:<?= (int) round($count / $statusTotal * 100) ?>%;"></span>

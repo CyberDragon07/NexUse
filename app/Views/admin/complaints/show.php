@@ -97,10 +97,11 @@ $id = (int) $complaint['complaint_id'];
     <div class="form-actions">
       <button type="submit" class="btn">Save decision</button>
       <a class="btn btn-ghost" href="<?= url('/admin/complaints') ?>">Back to queue</a>
-      <?php if (!empty($complaint['against_user_id'])): ?>
+      <?php $subjectId = (int) ($complaint['against_user_id'] ?: $complaint['listing_owner_id']); ?>
+      <?php if ($subjectId > 0): ?>
         <a class="btn btn-secondary btn-sm" style="margin-left:auto;"
-           href="<?= url('/admin/users/' . (int) $complaint['against_user_id'] . '/edit') ?>">
-          Manage <?= e($complaint['against_name']) ?>
+           href="<?= url('/admin/users/' . $subjectId . '?complaint=' . $id) ?>">
+          <?= !empty($complaint['against_user_id']) ? 'Review ' . e($complaint['against_name']) : 'Review the listing owner' ?>
         </a>
       <?php endif; ?>
     </div>

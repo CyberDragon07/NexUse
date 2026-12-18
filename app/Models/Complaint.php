@@ -31,7 +31,7 @@ class Complaint extends Model
             'SELECT c.*,
                     complainant.name AS complainant_name, complainant.email AS complainant_email,
                     against.name AS against_name,
-                    l.title AS listing_title
+                    l.title AS listing_title, l.user_id AS listing_owner_id
              FROM complaints c
              JOIN users complainant ON complainant.user_id = c.complainant_id
              LEFT JOIN users against ON against.user_id = c.against_user_id

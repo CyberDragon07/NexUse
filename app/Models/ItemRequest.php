@@ -23,7 +23,20 @@ class ItemRequest extends Model
     protected static string $key   = 'request_id';
 
     public const TYPES    = ['buy', 'rent', 'borrow', 'donation'];
-    public const STATUSES = ['pending', 'accepted', 'rejected', 'withdrawn', 'completed'];
+    public const STATUSES = ['pending', 'accepted', 'rejected', 'withdrawn', 'cancelled', 'completed', 'expired'];
+
+    /**
+     * The filter tabs on the request lists. "cancelled" covers both ways a
+     * request is called off; "overdue" is an accepted rental past its date.
+     */
+    public const FILTERS = [
+        'pending'   => "r.status = 'pending'",
+        'accepted'  => "r.status = 'accepted' AND r.reminder_stage NOT IN ('overdue', 'escalated')",
+        'overdue'   => "r.status = 'accepted' AND r.reminder_stage IN ('overdue', 'escalated')",
+        'completed' => "r.status = 'completed'",
+        'rejected'  => "r.status = 'rejected'",
+        'cancelled' => "r.status IN ('withdrawn', 'cancelled', 'expired')",
+    ];
 
     public const RETURN_CONDITIONS = ['as_given', 'minor_damage', 'major_damage', 'not_returned'];
 
@@ -59,9 +72,8 @@ class ItemRequest extends Model
         $where  = 'r.requester_id = ?';
         $params = [$userId];
 
-        if ($status !== '' && in_array($status, self::STATUSES, true)) {
-            $where   .= ' AND r.status = ?';
-            $params[] = $status;
+        if (isset(self::FILTERS[$status])) {
+            $where .= ' AND ' . self::FILTERS[$status];
         }
 
         return Database::all(
@@ -86,9 +98,8 @@ class ItemRequest extends Model
         $where  = 'r.owner_id = ?';
         $params = [$userId];
 
-        if ($status !== '' && in_array($status, self::STATUSES, true)) {
-            $where   .= ' AND r.status = ?';
-            $params[] = $status;
+        if (isset(self::FILTERS[$status])) {
+            $where .= ' AND ' . self::FILTERS[$status];
         }
 
         return Database::all(
@@ -129,16 +140,14 @@ class ItemRequest extends Model
     public static function statusCounts(int $userId, string $side = 'received'): array
     {
         $column = $side === 'sent' ? 'requester_id' : 'owner_id';
+        $counts = [];
 
-        $counts = array_fill_keys(self::STATUSES, 0);
-
-        $rows = Database::all(
-            "SELECT status, COUNT(*) AS total FROM requests WHERE {$column} = ? GROUP BY status",
-            [$userId]
-        );
-
-        foreach ($rows as $row) {
-            $counts[(string) $row['status']] = (int) $row['total'];
+        foreach (self::FILTERS as $key => $condition) {
+            $counts[$key] = (int) Database::value(
+                "SELECT COUNT(*) FROM requests r WHERE r.{$column} = ? AND {$condition}",
+                [$userId],
+                0
+            );
         }
 
         return $counts;
@@ -235,6 +244,37 @@ class ItemRequest extends Model
              JOIN users own ON own.user_id = r.owner_id
              ORDER BY r.created_at DESC
              LIMIT ' . (int) $limit
+        );
+    }
+
+    /**
+     * A member's transaction history: every exchange they saw through, on
+     * either side, newest first.
+     *
+     * Nothing has to be written for this to stay current — it is read straight
+     * from the requests themselves, so the moment an exchange is completed it
+     * is in the history.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function historyFor(int $userId, int $limit = 10): array
+    {
+        return Database::all(
+            "SELECT r.request_id, r.request_type, r.owner_id, r.requester_id,
+                    r.return_date, r.actual_return_date, r.return_condition, r.updated_at,
+                    l.listing_id, l.title AS listing_title,
+                    CASE WHEN r.owner_id = ? THEN requester.name ELSE owner.name END AS other_name,
+                    CASE WHEN r.owner_id = ? THEN r.requester_id ELSE r.owner_id END AS other_id,
+                    (SELECT rv.rating FROM reviews rv
+                      WHERE rv.request_id = r.request_id AND rv.reviewee_id = ?) AS rating_received
+             FROM requests r
+             JOIN listings l        ON l.listing_id = r.listing_id
+             JOIN users owner       ON owner.user_id = r.owner_id
+             JOIN users requester   ON requester.user_id = r.requester_id
+             WHERE r.status = 'completed' AND (r.owner_id = ? OR r.requester_id = ?)
+             ORDER BY r.updated_at DESC
+             LIMIT " . (int) $limit,
+            [$userId, $userId, $userId, $userId, $userId]
         );
     }
 }

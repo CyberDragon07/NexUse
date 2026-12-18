@@ -8,6 +8,10 @@
  * @var array{average: float|null, count: int} $rating
  * @var list<array<string, mixed>>        $reviews
  * @var array<string, int>                $summary
+ * @var array<string, mixed>              $trust
+ * @var list<array<string, mixed>>        $history
+ * @var list<array<string, mixed>>        $following
+ * @var int                               $followers
  */
 
 use App\Core\View;
@@ -20,7 +24,8 @@ use App\Core\View;
       <h1><?= e($user['name']) ?></h1>
       <p class="subtitle mb-1">
         <?= e($user['city'] ?: 'Sri Lanka') ?> ·
-        member since <?= e(short_date((string) $user['created_at'])) ?>
+        member since <?= e(short_date((string) $user['created_at'])) ?> ·
+        <?= (int) $followers ?> follower<?= $followers === 1 ? '' : 's' ?>
       </p>
       <div class="rating-line">
         <?php if ($rating['average'] !== null): ?>
@@ -71,7 +76,17 @@ use App\Core\View;
   <div class="card-head"><h2>Your details</h2></div>
   <ul class="spec-list">
     <li><span class="k">Name</span><span class="v"><?= e($user['name']) ?></span></li>
-    <li><span class="k">Email</span><span class="v"><?= e($user['email']) ?></span></li>
+    <li>
+      <span class="k">Email</span>
+      <span class="v">
+        <?= e($user['email']) ?>
+        <?php if (is_verified($user)): ?>
+          <span class="verified-badge">✓ Verified</span>
+        <?php else: ?>
+          <a class="small" href="<?= url('/email/verify') ?>">Not verified — confirm it</a>
+        <?php endif; ?>
+      </span>
+    </li>
     <li><span class="k">Phone</span><span class="v"><?= $user['phone'] ? e($user['phone']) : '—' ?></span></li>
     <li><span class="k">City</span><span class="v"><?= $user['city'] ? e($user['city']) : '—' ?></span></li>
     <li><span class="k">Account type</span>
@@ -113,6 +128,39 @@ use App\Core\View;
   <?php endif; ?>
 </div>
 
+<div class="card mt-2">
+  <div class="card-head"><h2>Your transaction history</h2></div>
+  <?php View::partial('partials.transaction_history', [
+      'history' => $history,
+      'userId'  => (int) $user['user_id'],
+      'total'   => (int) $summary['completed'],
+  ]); ?>
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>People you follow</h2></div>
+  <?php if (empty($following)): ?>
+    <p class="muted small mb-0">
+      You are not following anyone yet. Follow a member from their profile to hear when they
+      list something new.
+    </p>
+  <?php else: ?>
+    <ul class="follow-list">
+      <?php foreach ($following as $person): ?>
+        <li>
+          <?= avatar($person, 'avatar-sm') ?>
+          <a href="<?= url('/users/' . (int) $person['user_id']) ?>"><?= e($person['name']) ?></a>
+          <span class="small muted"><?= (int) $person['available'] ?> available</span>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  <?php endif; ?>
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>Your trust score</h2></div>
+  <?php View::partial('partials.trust_panel', ['trust' => $trust]); ?>
+</div>
 
 <?php /* Leaving is self-service, like joining. The dialog holds the form. */ ?>
 <div class="card danger-zone mt-2">

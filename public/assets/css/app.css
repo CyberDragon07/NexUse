@@ -3113,3 +3113,534 @@ input[readonly]:focus { border-color: var(--border-strong); box-shadow: none; }
   gap: 10px;
   flex-wrap: wrap;
 }
+
+
+/* ==========================================================================
+   29. Trust score
+   ========================================================================== */
+
+/* The band is a label, not a medal: a new account says so rather than looking
+   like a bad one. */
+.trust-band {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.trust-new            { background: var(--surface-2); color: var(--muted); }
+.trust-building       { background: var(--amber-soft); color: var(--amber); }
+.trust-trusted        { background: var(--blue-soft);  color: var(--blue); }
+.trust-highly_trusted { background: var(--green-soft); color: var(--green); }
+
+.trust-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.trust-score { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.trust-score span { font-size: 12px; font-weight: 500; color: var(--muted); }
+
+.trust-bar {
+  display: block;
+  height: 8px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.trust-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--amber), var(--green));
+}
+
+/* The parts, so the total can be audited rather than taken on faith. */
+.trust-parts { margin: 0; display: grid; gap: 7px; }
+.trust-parts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.trust-parts dt { color: var(--muted); }
+.trust-parts dd { margin: 0; font-weight: 600; color: var(--ink); }
+.trust-bad { color: var(--red); }
+
+.trust-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--faint);
+}
+
+/* ------------------------------------------------- condition evidence ----- */
+/* Two columns, so handover and return can be compared at a glance rather than
+   scrolled between. */
+.evidence {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+@media (min-width: 720px) {
+  .evidence { grid-template-columns: 1fr 1fr; }
+  .evidence-side + .evidence-side {
+    padding-left: 18px;
+    border-left: 1px solid var(--border);
+  }
+}
+
+.evidence-side h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.evidence-side h3 span { font-weight: 500; font-size: 12.5px; }
+
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.evidence-grid figure { margin: 0; }
+.evidence-grid img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.evidence-grid figcaption {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.evidence-empty {
+  margin: 0 0 10px;
+  padding: 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.evidence-add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.evidence-add input[type="file"] { flex: 1 1 160px; font-size: 12.5px; }
+
+
+/* ==========================================================================
+   30. Listing quality and member trust
+   ========================================================================== */
+
+/* "required" beside a heading or label, quieter than an asterisk. */
+.required-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* -------------------------------------------------- condition summary ----- */
+.listing-condition {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cond-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.cond-new      { background: var(--blue); }
+.cond-like_new { background: var(--green); }
+.cond-good     { background: var(--green); opacity: .7; }
+.cond-fair     { background: var(--amber); }
+.cond-poor     { background: var(--red); }
+
+.condition-report h3 { margin-bottom: 12px; }
+
+.condition-grade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border-left: 4px solid var(--green);
+  background: var(--green-soft);
+}
+.condition-grade strong { font-size: 16px; color: var(--ink); }
+.condition-grade span   { font-size: 13px; color: var(--ink-2); }
+.condition-grade-new      { border-color: var(--blue);  background: var(--blue-soft); }
+.condition-grade-fair     { border-color: var(--amber); background: var(--amber-soft); }
+.condition-grade-poor     { border-color: var(--red);   background: var(--red-soft); }
+
+.condition-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.condition-facts dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--muted);
+}
+.condition-facts dd { margin: 2px 0 0; font-size: 14px; color: var(--ink); }
+
+.condition-defects h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.condition-defects p  { margin: 0; white-space: pre-line; color: var(--ink-2); }
+
+.proof-badge,
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.verified-badge { margin-left: 4px; }
+
+.proof-current {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.proof-current img {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+/* ---------------------------------------------- verification reminder ----- */
+.verify-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* -------------------------------------------------- transaction history --- */
+.history-table td a { font-weight: 550; }
+.history-ok { color: var(--green); font-weight: 600; }
+
+/* --------------------------------------------------------- review queue --- */
+.nav-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.review-item-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.review-thumb {
+  width: 84px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.review-thumb.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  font-size: 26px;
+}
+.review-reason {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.review-actions input[type="text"] { flex: 1 1 220px; }
+.review-actions-stack { flex-direction: column; align-items: stretch; }
+.review-actions-stack input[type="text"] { flex: none; }
+
+
+/* ==========================================================================
+   31. Requests, rental calendar, search suggestions, following
+   ========================================================================== */
+
+/* ------------------------------------------------- availability calendar -- */
+.calendar { max-width: 360px; }
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.cal-dow {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+.cal-day {
+  aspect-ratio: 1 / 1;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 0;
+}
+.cal-day:disabled { cursor: default; }
+.cal-free   { background: var(--green-soft); color: var(--green-dark); }
+.cal-free:not(:disabled):hover { border-color: var(--green); }
+.cal-booked { background: var(--red-soft); color: var(--red); text-decoration: line-through; }
+.cal-off    { background: var(--surface-2); color: var(--faint); }
+.cal-past   { background: transparent; color: var(--border-strong); }
+.cal-day.cal-pick { background: var(--blue); color: #fff; border-color: var(--blue-dark); }
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+.cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cal-key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.cal-key.cal-pick { background: var(--blue); }
+
+.cal-result { margin: -4px 0 10px; color: var(--muted); }
+.cal-result.is-ok  { color: var(--green); font-weight: 600; }
+.cal-result.is-bad { color: var(--red); font-weight: 600; }
+
+.request-inline textarea { margin-top: 6px; }
+.request-inline summary { cursor: pointer; }
+
+/* Owner's offered periods on Edit listing. */
+.period-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.period-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+/* -------------------------------------------------- search suggestions --- */
+.suggest-host { position: relative; }
+.suggest-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  max-height: 320px;
+  overflow-y: auto;
+  text-align: left;
+}
+.suggest-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+}
+.suggest-list a {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  color: var(--ink);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.suggest-list a:hover { text-decoration: none; }
+.suggest-list li:hover,
+.suggest-list li.is-active { background: var(--blue-soft); }
+.suggest-recent a::before { content: "↺ "; color: var(--faint); }
+.suggest-kind {
+  margin-right: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ----------------------------------------------------------- following --- */
+.follow-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.follow-list li { display: flex; align-items: center; gap: 10px; }
+.follow-list a  { font-weight: 600; }
+
+
+/* ==========================================================================
+   32. Admin category dialogs
+   ========================================================================== */
+/* Add and Rename open over the category table. Left-aligned, unlike the
+   donation and confirmation dialogs, because they hold a form and figures. */
+.cat-panel {
+  max-width: 560px;
+  padding: 30px 30px 24px;
+  text-align: left;
+}
+.cat-panel h2 { margin: 0 0 4px; font-size: 22px; overflow-wrap: anywhere; }
+
+.cat-eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cat-lead { margin: 0 0 18px; color: var(--ink-2); font-size: 14px; }
+
+.cat-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.cat-stat {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.cat-stat strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.cat-stat span { font-size: 12px; color: var(--muted); }
+
+.cat-breakdown {
+  margin: 0 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cat-breakdown > div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.cat-breakdown > div:last-child { border-bottom: 0; }
+.cat-breakdown dt { font-size: 13px; color: var(--muted); }
+.cat-breakdown dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.cat-chip b { font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.cat-existing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 18px;
+}
+
+.cat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cat-actions .cat-browse { margin-right: auto; }
+.cat-actions .btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+@media (max-width: 720px) {
+  .cat-stats              { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-breakdown > div    { grid-template-columns: 1fr; gap: 4px; }
+  .cat-actions .cat-browse { margin-right: 0; width: 100%; }
+}

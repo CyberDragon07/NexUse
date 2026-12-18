@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\Category;
 use App\Models\ItemRequest;
@@ -40,7 +41,9 @@ class HomeController extends Controller
 
         foreach (['sell', 'rent', 'share', 'donate'] as $type) {
             $available[$type] = Listing::count(
-                "listing_type = ? AND status IN ('available', 'reserved') AND is_hidden = 0",
+                "listing_type = ? AND status IN ('available', 'reserved') AND is_hidden = 0
+                 AND moderation_status IN ('clear', 'flagged')
+                 AND user_id IN (SELECT user_id FROM users WHERE status = 'active')",
                 [$type]
             );
         }
@@ -57,6 +60,8 @@ class HomeController extends Controller
             'sections'   => $sections,
             'categories' => array_slice($categories, 0, 8),
             'cities'     => User::topCities(6),
+            // From this member's own recent searches; empty for guests.
+            'forYou'     => Auth::check() ? \App\Models\Search::forYou((int) Auth::id()) : ['queries' => [], 'listings' => []],
             'rating'     => [
                 'average' => Review::platformAverage(),
                 'count'   => Review::count(),

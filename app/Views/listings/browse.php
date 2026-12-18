@@ -26,6 +26,8 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
         'location'  => $filters['location'],
         'min_price' => $filters['min_price'],
         'max_price' => $filters['max_price'],
+        'from'      => $filters['from'],
+        'to'        => $filters['to'],
         'sort'      => $sort === 'newest' ? '' : $sort,
     ], static fn($v) => $v !== '' && $v !== null);
 
@@ -76,6 +78,7 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
   $chipCount = count(array_filter([
       $filters['keyword'], $filters['type'], $filters['category'], $filters['newness'],
       $filters['condition'], $filters['location'], $filters['min_price'], $filters['max_price'],
+      $filters['from'],
   ], static fn ($value): bool => $value !== '' && $value !== null));
 ?>
 
@@ -101,7 +104,8 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
 
       <div class="form-group">
         <label for="q">Search</label>
-        <input type="search" id="q" name="q" value="<?= e($filters['keyword']) ?>" placeholder="Laptop, drill, textbooks…">
+        <input type="search" id="q" name="q" value="<?= e($filters['keyword']) ?>" placeholder="Laptop, drill, textbooks…"
+               autocomplete="off" data-suggest>
       </div>
 
       <div class="form-group">
@@ -167,6 +171,19 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
         </div>
       </div>
 
+      <?php /* For rentals and loans: only what is free for the whole period.
+               Stacked, one under the other: side by side, the sidebar is too
+               narrow for two date pickers. */ ?>
+      <div class="form-group">
+        <label for="from">Free from</label>
+        <input type="date" id="from" name="from" min="<?= date('Y-m-d') ?>" value="<?= e($filters['from']) ?>">
+      </div>
+      <div class="form-group">
+        <label for="to">Until</label>
+        <input type="date" id="to" name="to" min="<?= date('Y-m-d') ?>" value="<?= e($filters['to']) ?>">
+      </div>
+      <p class="field-hint" style="margin:-6px 0 14px;">Shows only rentals and loans with nothing booked on those dates.</p>
+
       <div class="btn-row">
         <button type="submit" class="btn btn-sm">Apply filters</button>
         <?php if ($hasFilters): ?>
@@ -194,6 +211,7 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
       if ($filters['location'] !== '')  { $chips[] = ['location',  'In ' . $filters['location']]; }
       if ($filters['min_price'] !== '') { $chips[] = ['min_price', 'From Rs ' . number_format((float) $filters['min_price'])]; }
       if ($filters['max_price'] !== '') { $chips[] = ['max_price', 'Up to Rs ' . number_format((float) $filters['max_price'])]; }
+      if ($filters['from'] !== '')      { $chips[] = ['from', 'Free ' . short_date($filters['from']) . ' – ' . short_date($filters['to'])]; }
     ?>
 
     <?php if (!empty($chips)): ?>
@@ -245,7 +263,8 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
                         'category' => $filters['category'], 'condition' => $filters['condition'],
                         'newness' => $filters['newness'], 'location' => $filters['location'],
                         'min_price' => $filters['min_price'],
-                        'max_price' => $filters['max_price']] as $key => $value): ?>
+                        'max_price' => $filters['max_price'],
+                        'from' => $filters['from'], 'to' => $filters['to']] as $key => $value): ?>
           <?php if ($value !== '' && $value !== null): ?>
             <input type="hidden" name="<?= e($key) ?>" value="<?= e((string) $value) ?>">
           <?php endif; ?>
@@ -260,6 +279,7 @@ $browseUrl = static function (array $overrides = []) use ($filters, $sort): stri
           <option value="oldest"     <?= $sort === 'oldest' ? 'selected' : '' ?>>Oldest first</option>
           <option value="price_low"  <?= $sort === 'price_low' ? 'selected' : '' ?>>Price: low to high</option>
           <option value="price_high" <?= $sort === 'price_high' ? 'selected' : '' ?>>Price: high to low</option>
+          <option value="rating"     <?= $sort === 'rating' ? 'selected' : '' ?>>Owner rating</option>
           <option value="title"      <?= $sort === 'title' ? 'selected' : '' ?>>Title A–Z</option>
         </select>
       </form>

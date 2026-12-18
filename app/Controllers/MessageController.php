@@ -26,6 +26,7 @@ use App\Models\Conversation;
 use App\Models\Listing;
 use App\Models\Message;
 use App\Models\Notification;
+use App\Models\User;
 
 class MessageController extends Controller
 {
@@ -49,10 +50,10 @@ class MessageController extends Controller
      */
     public function start(int $listingId): void
     {
-        $user    = Auth::requireLogin();
+        $user    = Auth::requireVerified('message a member');
         $listing = Listing::find($listingId);
 
-        if ($listing === null || $listing['status'] === 'removed' || (int) $listing['is_hidden'] === 1) {
+        if ($listing === null || $listing['status'] === 'removed' || !Listing::isPublic($listing)) {
             $this->notFound('That listing is no longer available.');
         }
 
@@ -101,9 +102,15 @@ class MessageController extends Controller
                 $this->redirect('/messages/' . $conversationId);
             }
 
-            Message::post($conversationId, $userId, $body);
-
             $otherId = Conversation::otherParty($conversation, $userId);
+
+            // A deactivated member cannot read or answer until they are back.
+            if ((User::find($otherId)['status'] ?? '') === 'suspended') {
+                $this->flash('error', 'That member\'s account is temporarily deactivated, so they cannot receive messages for now.');
+                $this->redirect('/messages/' . $conversationId);
+            }
+
+            Message::post($conversationId, $userId, $body);
 
             Notification::raise(
                 $otherId,
