@@ -71,20 +71,11 @@ $steps = [
   </div>
  </div>
 
-  <?php /* The logo, filling what was empty space on the right. Decorative — the
-           header already carries the brand name, so screen readers skip it. */ ?>
-  <div class="hero-art" aria-hidden="true">
-    <svg class="hero-mark" viewBox="0 0 32 32">
-      <path d="M4 6h4l3.2 14.5h13.2" fill="none" stroke="#2563C9" stroke-width="2.6"
-            stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M22.5 8.2c1.9-1.9 5-1.9 6.9 0 1.9 1.9 1.9 5 0 6.9L23 21.5l-6.4-6.4c-1.9-1.9-1.9-5 0-6.9 1.9-1.9 5-1.9 6.9 0z"
-            fill="#12945A"/>
-      <circle cx="13" cy="26" r="2.1" fill="#1D4FA5"/>
-      <circle cx="22" cy="26" r="2.1" fill="#1D4FA5"/>
-    </svg>
-    <span class="hero-wordmark"><span class="nex">Nex</span><span class="use">Use</span></span>
-    <span class="hero-strap">Sell · Rent · Share · Donate</span>
-  </div>
+  <?php /* The photo: two people opening something they found here. It fills the
+           right half and fades into the banner behind the text (app.css §36);
+           on a phone it sits across the top. Decorative, so screen readers
+           skip it. */ ?>
+  <div class="hero-photo" aria-hidden="true"></div>
 </div>
 
 <div class="stat-grid">
@@ -158,6 +149,21 @@ $steps = [
 
 <?php foreach ($sections as $type => $items): ?>
   <?php [$heading, $blurb] = $sectionMeta[$type]; ?>
+
+  <?php if ($type === 'donate'): ?>
+    <?php /* Before the donations: a band asking for more of them. */ ?>
+    <section class="photo-band photo-band-donate">
+      <div class="photo-band-text">
+        <p class="photo-band-kicker">Donate</p>
+        <h2>Too good to throw away?</h2>
+        <p>Give it to someone nearby who needs it. Post it as a donation — it takes a minute, and it costs nothing.</p>
+        <div class="btn-row">
+          <a class="btn" href="<?= is_logged_in() ? url('/listings/create?type=donate') : url('/register') ?>">Donate an item</a>
+          <a class="btn btn-light" href="<?= url('/browse?type=donate') ?>">See what is being given away</a>
+        </div>
+      </div>
+    </section>
+  <?php endif; ?>
   <section class="section">
     <div class="section-head">
       <div>

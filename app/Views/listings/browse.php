@@ -120,11 +120,12 @@ $chevron = '<svg class="fpill-chev" viewBox="0 0 12 12" aria-hidden="true" fill=
 
 <div class="shop">
 
-  <?php /* The banner: heading and search over a soft illustrated background
-           (img/browse/hero-bg.svg, hero-loop.svg — app.css §34). The search
+  <?php /* The banner: heading and search over a darkened photo — parcels being
+           packed, or a volunteer with donations on the Donation tab (app.css
+           §34, img/photos). The search
            box sits outside the filter form but belongs to it through
            form="shop-filters", so searching keeps every filter in use. */ ?>
-  <section class="shop-hero">
+  <section class="shop-hero<?= $filters['type'] === 'donate' ? ' shop-hero-donate' : '' ?>">
   <div class="shop-hero-text">
   <header class="shop-head">
     <div class="shop-title">
