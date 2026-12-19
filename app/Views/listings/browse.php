@@ -135,9 +135,6 @@ $chevron = '<svg class="fpill-chev" viewBox="0 0 12 12" aria-hidden="true" fill=
         <?= $total === 0 ? 'No items' : number_format($total) . ' item' . ($total === 1 ? '' : 's') ?>
       </p>
     </div>
-    <?php if (is_logged_in()): ?>
-      <a class="btn shop-post" href="<?= url('/listings/create') ?>">+ Post an item</a>
-    <?php endif; ?>
   </header>
 
     <div class="shop-search" role="search">
@@ -151,6 +148,9 @@ $chevron = '<svg class="fpill-chev" viewBox="0 0 12 12" aria-hidden="true" fill=
       <button type="submit" form="shop-filters" class="btn shop-search-go">Search</button>
     </div>
   </div>
+  <?php if (is_logged_in()): ?>
+    <a class="btn shop-post" href="<?= url('/listings/create') ?>">+ Post an item</a>
+  <?php endif; ?>
   </section>
 
   <form id="shop-filters" class="shop-filters" method="get" action="<?= url('/browse') ?>" data-shop-filters>
