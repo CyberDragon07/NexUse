@@ -79,11 +79,8 @@ $condition = (string) $listing['item_condition'];
         <img id="gallery-main-image" src="<?= url((string) $images[0]['image_path']) ?>"
              alt="<?= e($listing['title']) ?>">
       <?php else: ?>
-        <?php $art = category_art($listing); ?>
-        <span class="ph-art ph-<?= e($art['slug']) ?> gallery-ph" aria-hidden="true">
-          <img src="<?= e($art['url']) ?>" alt="">
-          <span>No photos yet</span>
-        </span>
+        <span aria-hidden="true"
+              style="display:flex;align-items:center;justify-content:center;height:100%;font-size:52px;color:var(--faint);">📦</span>
       <?php endif; ?>
     </div>
 

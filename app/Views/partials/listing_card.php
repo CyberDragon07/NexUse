@@ -29,11 +29,7 @@ $isReserved = (string) ($item['status'] ?? '') === 'reserved';
       <?php if ($cardImage !== null): ?>
         <img src="<?= url($cardImage) ?>" alt="<?= e($item['title']) ?>" loading="lazy">
       <?php else: ?>
-        <?php /* No photo yet: a picture of the category rather than a blank. */ ?>
-        <?php $art = category_art($item); ?>
-        <span class="placeholder ph-art ph-<?= e($art['slug']) ?>" aria-hidden="true">
-          <img src="<?= e($art['url']) ?>" alt="">
-        </span>
+        <span class="placeholder" aria-hidden="true">📦</span>
       <?php endif; ?>
     </a>
     <span class="badge badge-<?= e($cardType) ?> type-badge"><?= e(listing_type_label($cardType)) ?></span>

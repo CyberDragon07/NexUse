@@ -76,11 +76,8 @@ $tabs = [
                   <img src="<?= url($thumb) ?>" alt=""
                        style="width:44px;height:34px;object-fit:cover;border-radius:4px;flex:none;">
                 <?php else: ?>
-                  <?php $art = category_art($item); ?>
-                  <span class="ph-art ph-<?= e($art['slug']) ?>"
-                        style="width:44px;height:34px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;flex:none;">
-                    <img src="<?= e($art['url']) ?>" alt="" style="width:24px;height:24px;">
-                  </span>
+                  <span style="width:44px;height:34px;border-radius:4px;background:var(--surface-2);
+                               display:inline-flex;align-items:center;justify-content:center;flex:none;">📦</span>
                 <?php endif; ?>
                 <div style="min-width:0;">
                   <a href="<?= url('/listings/' . $id) ?>" class="primary"><?= e($item['title']) ?></a>
