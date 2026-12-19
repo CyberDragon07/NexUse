@@ -120,6 +120,12 @@ $chevron = '<svg class="fpill-chev" viewBox="0 0 12 12" aria-hidden="true" fill=
 
 <div class="shop">
 
+  <?php /* The banner: heading and search over a soft illustrated background
+           (img/browse/hero-bg.svg, hero-loop.svg — app.css §34). The search
+           box sits outside the filter form but belongs to it through
+           form="shop-filters", so searching keeps every filter in use. */ ?>
+  <section class="shop-hero">
+  <div class="shop-hero-text">
   <header class="shop-head">
     <div class="shop-title">
       <p class="shop-kicker"><?= e($kicker) ?></p>
@@ -133,21 +139,23 @@ $chevron = '<svg class="fpill-chev" viewBox="0 0 12 12" aria-hidden="true" fill=
     <?php endif; ?>
   </header>
 
-  <form class="shop-filters" method="get" action="<?= url('/browse') ?>" data-shop-filters>
-    <?php if ($filters['type'] !== ''): ?>
-      <input type="hidden" name="type" value="<?= e($filters['type']) ?>">
-    <?php endif; ?>
-
     <div class="shop-search" role="search">
       <div class="shop-search-field">
         <svg class="shop-search-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
              stroke-width="1.8" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.5 4.5"/></svg>
         <label for="q" class="sr-only">Search items</label>
-        <input type="search" id="q" name="q" value="<?= e($filters['keyword']) ?>"
+        <input type="search" id="q" name="q" form="shop-filters" value="<?= e($filters['keyword']) ?>"
                placeholder="Search for anything — a drill, a pram, textbooks…" autocomplete="off" data-suggest>
       </div>
-      <button type="submit" class="btn shop-search-go">Search</button>
+      <button type="submit" form="shop-filters" class="btn shop-search-go">Search</button>
     </div>
+  </div>
+  </section>
+
+  <form id="shop-filters" class="shop-filters" method="get" action="<?= url('/browse') ?>" data-shop-filters>
+    <?php if ($filters['type'] !== ''): ?>
+      <input type="hidden" name="type" value="<?= e($filters['type']) ?>">
+    <?php endif; ?>
 
     <nav class="shop-types" aria-label="Exchange type">
       <a href="<?= $browseUrl(['type' => null, 'page' => null]) ?>"
@@ -339,6 +347,7 @@ $chevron = '<svg class="fpill-chev" viewBox="0 0 12 12" aria-hidden="true" fill=
 
   <?php if (empty($listings)): ?>
     <div class="shop-empty">
+      <img src="<?= e(asset('img/browse/empty-search.svg')) ?>" alt="" width="220" height="170">
       <h2>Nothing matches that</h2>
       <p>Try a broader search, or remove a filter to see more.</p>
       <a class="btn btn-secondary" href="<?= url('/browse') ?>">See everything</a>

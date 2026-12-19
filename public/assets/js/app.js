@@ -844,13 +844,16 @@
 
     /* /browse?category=3 rather than /browse?q=&category=3&min_price=&… */
     form.addEventListener('submit', function () {
-      form.querySelectorAll('input, select').forEach(function (field) {
+      /* form.elements, not querySelectorAll: the search box lives outside
+         the form element and joins it through form="shop-filters". */
+      Array.prototype.forEach.call(form.elements, function (field) {
+        if (!field.name) return;
         var empty = field.value === '' && (field.type !== 'radio' || field.checked);
         if (empty) field.disabled = true;
       });
       /* Newest first is the default when nothing is searched for. */
       var sort = form.querySelector('input[name="sort"]:checked');
-      var q = form.querySelector('input[name="q"]');
+      var q = form.elements.namedItem('q');
       if (sort && sort.value === 'newest' && q && q.value === '') sort.disabled = true;
     });
 
@@ -858,7 +861,7 @@
        left, with those fields still switched off. */
     window.addEventListener('pageshow', function (event) {
       if (!event.persisted) return;
-      form.querySelectorAll('[disabled]').forEach(function (field) { field.disabled = false; });
+      Array.prototype.forEach.call(form.elements, function (field) { field.disabled = false; });
       closeAll(null);
     });
   }

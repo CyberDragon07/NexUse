@@ -4036,3 +4036,88 @@ html.js .no-js-only { display: none; }
 
   .shop .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; }
 }
+
+
+/* ==========================================================================
+   34. Pictures — the Browse banner, category illustrations, empty results
+   ========================================================================== */
+/* All the artwork is plain SVG in public/assets/img, drawn for NexUse. */
+
+/* ---- the Browse banner ---- */
+.shop-hero {
+  position: relative;
+  margin: 6px 0 18px;
+  padding: 30px 36px 32px;
+  border: 1px solid #E1E9F6;
+  border-radius: 20px;
+  background: #F1F5FC url("../img/browse/hero-bg.svg") center / cover no-repeat;
+  overflow: hidden;
+}
+/* The exchange cycle, on the right, beside the heading and search. */
+.shop-hero::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 2.5%;
+  width: 32%;
+  max-width: 340px;
+  aspect-ratio: 360 / 260;
+  transform: translateY(-50%);
+  background: url("../img/browse/hero-loop.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.shop-hero-text { position: relative; z-index: 1; max-width: 64%; }
+.shop-hero .shop-head   { margin: 0 0 20px; }
+.shop-hero .shop-search { margin-bottom: 0; }
+.shop-hero .shop-search-field input { box-shadow: 0 6px 18px -10px rgba(37, 99, 201, .35); }
+
+@media (max-width: 960px) {
+  .shop-hero::after   { display: none; }
+  .shop-hero-text     { max-width: none; }
+}
+@media (max-width: 720px) {
+  .shop-hero { margin: 0 0 16px; padding: 22px 18px; border-radius: 16px; }
+}
+
+/* ---- a listing without photos: its category's picture on a matching tint ---- */
+.ph-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ph, #EEF1F5);
+}
+.listing-thumb .placeholder.ph-art { background: var(--ph, #EEF1F5); }
+.listing-thumb .ph-art img,
+.listing-grid.is-list .listing-thumb .ph-art img {
+  position: static;
+  width: 44%;
+  max-width: 120px;
+  height: auto;
+  object-fit: contain;
+}
+.listing-card:hover .listing-thumb .ph-art img { transform: scale(1.06) rotate(-2deg); }
+
+.ph-baby-kids           { --ph: #FDECEF; }
+.ph-books-stationery    { --ph: #E7EEFB; }
+.ph-clothing            { --ph: #EFEAFB; }
+.ph-electronics         { --ph: #E3F4F7; }
+.ph-furniture           { --ph: #FBF1E3; }
+.ph-kitchen-home        { --ph: #E3F4EA; }
+.ph-musical-instruments { --ph: #FBE9E6; }
+.ph-sports-outdoor      { --ph: #FDEFE3; }
+.ph-tools-equipment     { --ph: #E9EEF4; }
+.ph-vehicles-parts      { --ph: #E8ECFC; }
+.ph-generic             { --ph: #EEF1F5; }
+
+/* The large frame on a listing page. */
+.gallery-ph {
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.gallery-main .gallery-ph img { width: 30%; max-width: 170px; height: auto; object-fit: contain; }
+.gallery-ph > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* ---- nothing found ---- */
+.shop-empty img { display: block; width: 200px; height: auto; margin: 0 auto 14px; }

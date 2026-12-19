@@ -527,6 +527,45 @@ function condition_summary(array $listing): string
 }
 
 /**
+ * The illustration shown for a listing that has no photo: a picture of its
+ * category (public/assets/img/categories/<slug>.svg), or a plain box when the
+ * category has none — an administrator may add categories at any time.
+ *
+ * Works from the category name, or the id when a query did not join the name.
+ *
+ * @param  array<string, mixed> $item a listing row
+ * @return array{slug: string, url: string}
+ */
+function category_art(array $item): array
+{
+    static $names = null, $found = [];
+
+    $name = (string) ($item['category_name'] ?? '');
+
+    if ($name === '' && !empty($item['category_id'])) {
+        if ($names === null) {
+            $names = [];
+            foreach (\App\Models\Category::ordered() as $category) {
+                $names[(int) $category['category_id']] = (string) $category['name'];
+            }
+        }
+        $name = $names[(int) $item['category_id']] ?? '';
+    }
+
+    $slug = $name !== '' ? \App\Models\Category::slugify($name) : '';
+
+    if ($slug !== '' && !isset($found[$slug])) {
+        $found[$slug] = is_file(BASE_PATH . '/public/assets/img/categories/' . $slug . '.svg');
+    }
+
+    if ($slug === '' || !$found[$slug]) {
+        $slug = 'generic';
+    }
+
+    return ['slug' => $slug, 'url' => asset('img/categories/' . $slug . '.svg')];
+}
+
+/**
  * Has this member confirmed their email address?
  *
  * @param array<string, mixed>|null $user
