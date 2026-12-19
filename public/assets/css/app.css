@@ -3644,3 +3644,395 @@ input[readonly]:focus { border-color: var(--border-strong); box-shadow: none; }
   .cat-breakdown > div    { grid-template-columns: 1fr; gap: 4px; }
   .cat-actions .cat-browse { margin-right: 0; width: 100%; }
 }
+
+
+/* ==========================================================================
+   33. Browse as a shop — search, type tabs, filter buttons, photo tiles
+   ========================================================================== */
+/* The browse page only (app/Views/listings/browse.php). Everything is under
+   .shop, so the listing card keeps its fuller look on the home page, listing
+   pages and profiles. */
+.shop { max-width: 1480px; margin: 0 auto; padding-bottom: 24px; }
+
+/* ---- heading ---- */
+.shop-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 20px;
+}
+.shop-kicker {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.shop-title h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.2vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.shop-count { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.shop-post  { flex: none; }
+
+/* ---- search ---- */
+.shop-search { display: flex; gap: 8px; margin-bottom: 16px; }
+.shop-search-field { position: relative; flex: 1; min-width: 0; }
+.shop-search-field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 18px 0 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 15.5px;
+}
+.shop-search-field input:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(20, 26, 34, .08);
+}
+.shop-search-icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 19px;
+  height: 19px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 1;
+}
+.shop-search-go { height: 50px; padding: 0 24px; border-radius: 999px; }
+.shop-search .suggest-list { top: calc(100% + 6px); border-radius: 14px; }
+
+/* ---- exchange type tabs ---- */
+.shop-types {
+  display: flex;
+  gap: 26px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.shop-types::-webkit-scrollbar { display: none; }
+.shop-types a {
+  flex: none;
+  padding: 10px 0 12px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.shop-types a:hover   { color: var(--ink); text-decoration: none; }
+.shop-types a.is-on   { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* ---- the row of filter buttons ---- */
+.shop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.fpill { position: relative; }
+.fpill > summary,
+.fpill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: border-color .15s ease, background .15s ease;
+}
+.fpill > summary::-webkit-details-marker { display: none; }
+.fpill > summary:hover,
+.fpill-link:hover        { border-color: var(--ink); text-decoration: none; }
+.fpill[open] > summary   { border-color: var(--ink); }
+.fpill > summary:focus-visible,
+.fpill-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* A filter in use is filled, so the row says at a glance what is applied. */
+.fpill.is-set > summary { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.fpill-chev { width: 12px; height: 12px; flex: none; transition: transform .15s ease; }
+.fpill[open] .fpill-chev { transform: rotate(180deg); }
+
+.fpill-link svg { width: 14px; height: 14px; color: var(--muted); }
+.fpill-link { color: var(--ink-2); }
+
+.fpill-sort { margin-left: auto; }
+.fpill-sort > summary { border-color: transparent; }
+.fpill-sort-k { color: var(--muted); font-weight: 500; }
+
+/* The panel each button opens. */
+.fpill-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: 300px;
+  max-height: min(460px, 70vh);
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  animation: fpill-in .14s ease-out;
+}
+.fpill-sort .fpill-panel { left: auto; right: 0; width: 240px; }
+@keyframes fpill-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fpill-panel { animation: none; }
+}
+
+.fpill-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fpill-title:not(:first-child) { margin-top: 16px; }
+.fpill-hint { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+/* Radio choices as rows. */
+.fopt-list { display: flex; flex-direction: column; gap: 2px; }
+.fopt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.fopt:hover { background: var(--surface-2); }
+.fopt input { margin: 3px 0 0; accent-color: var(--ink); flex: none; }
+.fopt > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; }
+.fopt { font-weight: 500; }
+.fopt small { flex-basis: 100%; font-size: 12px; font-weight: 400; color: var(--muted); line-height: 1.4; }
+.fopt:has(input:checked) { font-weight: 650; background: var(--surface-2); }
+
+/* New / Used / Either as one segmented control. */
+.fopt-row {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.fopt-seg { flex: 1; justify-content: center; padding: 7px 6px; font-size: 13.5px; }
+.fopt-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.fopt-seg:has(input:checked) { background: var(--surface); box-shadow: 0 1px 3px rgba(20, 26, 34, .14); }
+.fopt-seg:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+/* Min – max, and From / Until. */
+.fpill-pair { display: flex; align-items: flex-end; gap: 8px; }
+.fpill-pair > div { flex: 1; min-width: 0; }
+.fpill-dash { padding-bottom: 10px; color: var(--muted); }
+.fpill-stack { display: grid; gap: 10px; }
+.fpill-panel label:not(.fopt) { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.fpill-panel input[type="number"],
+.fpill-panel input[type="date"],
+.fpill-panel input[type="text"] { width: 100%; }
+
+.fpill-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+.fpill-foot .btn { background: var(--ink); border-color: var(--ink); color: #fff; }
+.fpill-clear { margin-right: auto; font-size: 13.5px; font-weight: 600; color: var(--ink-2); text-decoration: underline; }
+
+/* With JavaScript the radio lists apply as soon as one is picked, so their
+   Apply buttons are only for when it is off. */
+html.js .no-js-only { display: none; }
+
+/* ---- applied filters ---- */
+.shop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -2px 0 18px;
+}
+.shop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+.shop-chip:hover { background: var(--border); text-decoration: none; }
+.shop-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+}
+.shop-chip:hover .shop-chip-x { background: var(--surface); color: var(--ink); }
+.shop-chip-clear { font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: underline; }
+
+/* ---- the items: photo first, a few words under it ---- */
+.shop .shop-grid {
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: 30px 16px;
+}
+.shop .listing-card {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.shop .listing-card:hover { transform: none; box-shadow: none; }
+
+.shop .listing-thumb {
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+}
+.shop .listing-card:hover .listing-thumb img { transform: scale(1.03); }
+.shop .listing-card:hover .listing-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 26, 34, .06);
+  pointer-events: none;
+}
+.shop .listing-thumb .type-badge { top: 10px; left: 10px; box-shadow: 0 1px 2px rgba(20, 26, 34, .12); }
+.shop .listing-thumb .condition-flag { display: none; }
+
+.shop .listing-body { padding: 10px 2px 0; gap: 2px; }
+.shop .listing-kicker,
+.shop .listing-body .desc,
+.shop .listing-owner { display: none; }
+
+/* Price first, as the line people scan. */
+.shop .listing-meta {
+  order: -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shop .listing-meta > span:not(.listing-price) { display: none; }
+.shop .listing-price { font-size: 15.5px; }
+
+.shop .listing-body h3 {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shop .listing-body h3 a { color: var(--ink-2); }
+.shop .listing-card:hover .listing-body h3 a { color: var(--ink); }
+
+.shop .listing-condition {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.shop .listing-condition .cond-dot { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+
+/* ---- nothing found ---- */
+.shop-empty {
+  padding: 64px 16px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+.shop-empty h2 { margin: 0 0 6px; font-size: 22px; }
+.shop-empty p  { margin: 0 0 18px; color: var(--muted); }
+
+.shop-pages { margin-top: 36px; }
+
+/* ---- phones ---- */
+@media (max-width: 720px) {
+  .shop-head   { align-items: flex-start; flex-direction: column; gap: 10px; margin-top: 0; }
+  .shop-search-go { display: none; }        /* the keyboard's Go/Enter submits */
+  .shop-search-field input { height: 46px; }
+
+  /* One line that scrolls sideways, rather than three lines of buttons. */
+  .shop-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px 14px;               /* to the screen edge: .container pads 16px here */
+    padding: 0 16px 2px;
+    scrollbar-width: none;
+  }
+  .shop-bar::-webkit-scrollbar { display: none; }
+  .fpill, .fpill-link { flex: none; }
+  .fpill-sort { margin-left: 0; }
+  .fpill-sort > summary { border-color: var(--border-strong); }
+
+  /* Panels rise from the bottom of the screen. The dim layer belongs to the
+     summary, so tapping it closes the panel even without JavaScript. */
+  .fpill[open] > summary::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(15, 23, 42, .45);
+    cursor: default;
+  }
+  .fpill-panel,
+  .fpill-sort .fpill-panel {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1101;
+    width: auto;
+    max-height: 78vh;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    animation: fpill-up .2s ease-out;
+  }
+  @keyframes fpill-up {
+    from { transform: translateY(24px); opacity: .6; }
+    to   { transform: none; opacity: 1; }
+  }
+  .fpill-foot .btn { flex: 1; height: 44px; }
+
+  .shop .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; }
+}

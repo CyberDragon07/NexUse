@@ -804,6 +804,65 @@
     });
   }
 
+  /* ------------------------------------------------ browse filter row -- */
+  /* Each filter button on Browse is a <details>, which already opens and
+     closes on its own. This adds what a menu is expected to do: only one open
+     at a time, a click elsewhere or Escape closes it, the page behind a phone
+     bottom sheet stays still, and the address leaves out empty filters. */
+  function initShopFilters() {
+    var form = document.querySelector('[data-shop-filters]');
+    if (!form) return;
+
+    var pills = Array.prototype.slice.call(form.querySelectorAll('details.fpill'));
+    var phone = window.matchMedia('(max-width: 720px)');
+
+    function closeAll(except) {
+      pills.forEach(function (pill) {
+        if (pill !== except) pill.open = false;
+      });
+    }
+
+    pills.forEach(function (pill) {
+      pill.addEventListener('toggle', function () {
+        if (pill.open) closeAll(pill);
+        var anyOpen = pills.some(function (p) { return p.open; });
+        document.body.classList.toggle('modal-open', anyOpen && phone.matches);
+      });
+    });
+
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('details.fpill')) closeAll(null);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      var open = pills.filter(function (p) { return p.open; })[0];
+      if (!open) return;
+      open.open = false;
+      open.querySelector('summary').focus();
+    });
+
+    /* /browse?category=3 rather than /browse?q=&category=3&min_price=&… */
+    form.addEventListener('submit', function () {
+      form.querySelectorAll('input, select').forEach(function (field) {
+        var empty = field.value === '' && (field.type !== 'radio' || field.checked);
+        if (empty) field.disabled = true;
+      });
+      /* Newest first is the default when nothing is searched for. */
+      var sort = form.querySelector('input[name="sort"]:checked');
+      var q = form.querySelector('input[name="q"]');
+      if (sort && sort.value === 'newest' && q && q.value === '') sort.disabled = true;
+    });
+
+    /* Back from the results: the browser may restore this page as it was
+       left, with those fields still switched off. */
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+      form.querySelectorAll('[disabled]').forEach(function (field) { field.disabled = false; });
+      closeAll(null);
+    });
+  }
+
   /* A Copy button beside each bank detail in the donation dialog. Built here,
      not in the HTML, so there is no dead button when scripting is off. */
   function initCopyButtons() {
@@ -944,7 +1003,11 @@
   function initAutoSubmit() {
     document.querySelectorAll('[data-auto-submit]').forEach(function (element) {
       element.addEventListener('change', function () {
-        if (element.form) element.form.submit();
+        if (!element.form) return;
+        /* requestSubmit() runs the form's submit handlers, as a button would;
+           submit() skips them. */
+        if (element.form.requestSubmit) element.form.requestSubmit();
+        else element.form.submit();
       });
     });
   }
@@ -1082,6 +1145,7 @@
     initModals();
     initConfirms();          /* after initModals(): it drives one of them */
     initCategoryDialogs();   /* after initModals(): it opens the rename one */
+    initShopFilters();
     initCopyButtons();
     initGallery();
     initListingTypeFields();
