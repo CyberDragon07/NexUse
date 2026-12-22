@@ -151,6 +151,26 @@ function days_between(?string $from, ?string $to): int
 }
 
 /**
+ * Days in a rental or loan, counting the first day and the return day:
+ * 23 Dec → 31 Dec is 9 days, and a same-day rental is 1 day. Availability
+ * uses the same count for its longest-period limit.
+ */
+function rental_days(?string $from, ?string $to): int
+{
+    if (empty($from) || empty($to)) {
+        return 0;
+    }
+
+    return days_between($from, $to) + 1;
+}
+
+/** What a rental comes to: the daily rate times the days. */
+function rental_total(mixed $rate, ?string $from, ?string $to): float
+{
+    return round((float) $rate * rental_days($from, $to), 2);
+}
+
+/**
  * Truncate text for card summaries, breaking on a word boundary.
  */
 function excerpt(string $text, int $length = 120): string

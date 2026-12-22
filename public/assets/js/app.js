@@ -343,6 +343,8 @@
       endIn.min = startIn.value;
       draw();
       check();
+      /* Setting .value fires no change event: tell the rental total. */
+      form.dispatchEvent(new CustomEvent('nexuse:dates'));
     });
 
     var timer = null;
@@ -1001,6 +1003,47 @@
     sync();
   }
 
+  /* ----------------------------------------------------- rental total --- */
+  /* Under a rental's dates: "Rs 800.00 × 9 days  Rs 7,200.00". Both the
+     first and the return day count, as rental_days() counts them in PHP. */
+  function initRentTotal() {
+    document.querySelectorAll('[data-rent-total]').forEach(function (box) {
+      var form = box.closest('form');
+      if (!form) return;
+      var start = form.querySelector('input[name="start_date"]');
+      var end = form.querySelector('input[name="return_date"]');
+      var sum = box.querySelector('[data-rent-total-sum]');
+      var amount = box.querySelector('[data-rent-total-amount]');
+      var rate = parseFloat(box.getAttribute('data-rate'));
+      if (!start || !end || !sum || !amount || !(rate >= 0)) return;
+
+      function money(n) {
+        return 'Rs ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function dayNumber(value) {
+        var t = Date.parse(value + 'T00:00:00Z');   /* UTC: no daylight-saving gaps */
+        return isNaN(t) ? null : Math.round(t / 86400000);
+      }
+      function update() {
+        var a = dayNumber(start.value), b = dayNumber(end.value);
+        if (a === null || b === null || b < a) { box.hidden = true; return; }
+        var days = b - a + 1;
+        sum.textContent = money(rate) + ' × ' + days + (days === 1 ? ' day' : ' days');
+        amount.textContent = money(rate * days);
+        box.hidden = false;
+      }
+      /* After the other date handlers, which may move the return date. */
+      function later() { setTimeout(update, 0); }
+
+      ['input', 'change'].forEach(function (type) {
+        start.addEventListener(type, later);
+        end.addEventListener(type, later);
+      });
+      form.addEventListener('nexuse:dates', later);
+      update();
+    });
+  }
+
   /* ------------------------------------------------------ auto-submit --- */
   /* Filter selects re-run the search on change. */
   function initAutoSubmit() {
@@ -1153,6 +1196,7 @@
     initGallery();
     initListingTypeFields();
     initDateRange();
+    initRentTotal();
     initAutoSubmit();
     initAuthArt();
     initViewToggle();

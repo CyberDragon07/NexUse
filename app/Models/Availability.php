@@ -99,7 +99,7 @@ class Availability extends Model
             return $fail('The return date must be on or after the start date.');
         }
 
-        $days = days_between($start, $end) + 1;
+        $days = rental_days($start, $end);
 
         if ($days > self::MAX_DAYS) {
             return $fail('The longest period you can ask for is ' . self::MAX_DAYS . ' days.');

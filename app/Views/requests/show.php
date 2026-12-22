@@ -77,9 +77,19 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
         <span class="v">
           <?= e(short_date((string) $request['start_date'])) ?>
           → <?= e(short_date((string) $request['return_date'])) ?>
-          (<?= days_between((string) $request['start_date'], (string) $request['return_date']) ?> days)
+          <?php $days = rental_days((string) $request['start_date'], (string) $request['return_date']); ?>
+          (<?= $days ?> <?= $days === 1 ? 'day' : 'days' ?>)
         </span>
       </li>
+      <?php if ($request['listing_type'] === 'rent'): ?>
+        <li class="rent-total-row">
+          <span class="k">Total</span>
+          <span class="v">
+            <strong><?= e(money(rental_total($request['listing_price'], (string) $request['start_date'], (string) $request['return_date']))) ?></strong>
+            <span class="small muted">(<?= e(money($request['listing_price'])) ?> × <?= $days ?> <?= $days === 1 ? 'day' : 'days' ?>)</span>
+          </span>
+        </li>
+      <?php endif; ?>
     <?php endif; ?>
     <?php if (!empty($request['actual_return_date'])): ?>
       <li>
@@ -209,6 +219,9 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
                    value="<?= e((string) $request['return_date']) ?>">
           </div>
         </div>
+        <?php if ($request['listing_type'] === 'rent'): ?>
+          <?php \App\Core\View::partial('partials.rent_total', ['rate' => $request['listing_price']]); ?>
+        <?php endif; ?>
       <?php endif; ?>
 
       <div class="form-group">

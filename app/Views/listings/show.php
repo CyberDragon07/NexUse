@@ -269,6 +269,9 @@ $condition = (string) $listing['item_condition'];
             <p class="small cal-result" data-cal-result aria-live="polite">
               Pick dates here or on the calendar to check they are free.
             </p>
+            <?php if ($type === 'rent'): ?>
+              <?php View::partial('partials.rent_total', ['rate' => $listing['price']]); ?>
+            <?php endif; ?>
           <?php endif; ?>
 
           <details class="mb-1" <?= old('message') !== '' ? 'open' : '' ?>>
