@@ -77,9 +77,19 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
         <span class="v">
           <?= e(short_date((string) $request['start_date'])) ?>
           → <?= e(short_date((string) $request['return_date'])) ?>
-          (<?= days_between((string) $request['start_date'], (string) $request['return_date']) ?> days)
+          <?php $days = rental_days((string) $request['start_date'], (string) $request['return_date']); ?>
+          (<?= $days ?> <?= $days === 1 ? 'day' : 'days' ?>)
         </span>
       </li>
+      <?php if ($request['listing_type'] === 'rent'): ?>
+        <li class="rent-total-row">
+          <span class="k">Total</span>
+          <span class="v">
+            <strong><?= e(money(rental_total($request['listing_price'], (string) $request['start_date'], (string) $request['return_date']))) ?></strong>
+            <span class="small muted">(<?= e(money($request['listing_price'])) ?> × <?= $days ?> <?= $days === 1 ? 'day' : 'days' ?>)</span>
+          </span>
+        </li>
+      <?php endif; ?>
     <?php endif; ?>
     <?php if (!empty($request['actual_return_date'])): ?>
       <li>
@@ -209,6 +219,9 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
                    value="<?= e((string) $request['return_date']) ?>">
           </div>
         </div>
+        <?php if ($request['listing_type'] === 'rent'): ?>
+          <?php \App\Core\View::partial('partials.rent_total', ['rate' => $request['listing_price']]); ?>
+        <?php endif; ?>
       <?php endif; ?>
 
       <div class="form-group">
@@ -250,7 +263,9 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
                     placeholder="The item broke, or plans changed. <?= e(explode(' ', (string) $request['requester_name'])[0]) ?> will read this."></textarea>
         </div>
         <button type="submit" class="btn btn-danger btn-sm"
-                data-confirm="Cancel this accepted request? The other person will be told.">Cancel this request</button>
+                data-confirm="Cancel this accepted request? The other person will be told."
+                data-confirm-label="Yes, cancel it"
+                data-confirm-dismiss="Keep it">Cancel this request</button>
       </form>
     </details>
   </div>
@@ -267,7 +282,10 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
     <form method="post" action="<?= url('/requests/' . $id . '/withdraw') ?>">
       <?= csrf_field() ?>
       <button type="submit" class="btn btn-secondary"
-              data-confirm="Cancel this request?">Cancel my request</button>
+              data-confirm="<?= e(explode(' ', (string) $otherName)[0]) ?> will be told you no longer need “<?= e($request['listing_title']) ?>”<?= $status === 'accepted' ? ', and the item will be free for someone else' : '' ?>. This cannot be undone."
+              data-confirm-title="Cancel this request?"
+              data-confirm-label="Yes, cancel it"
+              data-confirm-dismiss="Keep my request">Cancel my request</button>
     </form>
   </div>
 <?php endif; ?>

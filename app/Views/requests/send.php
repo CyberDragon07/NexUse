@@ -87,6 +87,7 @@ $heading = match ($type) {
       </div>
 
       <?php if ($listing['listing_type'] === 'rent'): ?>
+        <?php \App\Core\View::partial('partials.rent_total', ['rate' => $listing['price']]); ?>
         <p class="field-hint">
           The owner may adjust these dates when they accept. Payment is arranged
           directly between the two of you.

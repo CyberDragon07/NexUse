@@ -19,7 +19,9 @@ $typeBlurbs = [
     'donate' => ['Donation',  'Given away free'],
 ];
 
-$selectedType = (string) old('listing_type', 'sell');
+/* A link such as /listings/create?type=donate opens with that type chosen. */
+$askedType    = (string) ($_GET['type'] ?? '');
+$selectedType = (string) old('listing_type', in_array($askedType, \App\Models\Listing::TYPES, true) ? $askedType : 'sell');
 ?>
 
 <div class="page-head">

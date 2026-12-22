@@ -84,7 +84,7 @@
       document.querySelectorAll('[data-confirm]').forEach(function (element) {
         element.addEventListener('submit', nativeConfirm);
 
-        if (element.tagName === 'A') {
+        if (element.tagName === 'A' || element.tagName === 'BUTTON') {
           element.addEventListener('click', nativeConfirm);
         }
       });
@@ -94,15 +94,40 @@
 
     var question = modal.querySelector('[data-confirm-question]');
     var go       = modal.querySelector('[data-confirm-go]');
+    var dismiss  = modal.querySelector('.confirm-actions [data-modal-close]');
+    var dismissDefault = dismiss ? dismiss.textContent : '';
+    var title    = modal.querySelector('#confirm-title');
+    var titleDefault = title ? title.textContent : '';
     var pending  = null;      /* what asked, waiting on the answer */
 
     function ask(event) {
       var element = event.currentTarget;
 
+      /* A button that was just confirmed clicks itself again: let it through. */
+      if (element.nexuseConfirmed) {
+        element.nexuseConfirmed = false;
+        return;
+      }
+
+      /* A form with an empty required field: let the browser say so first,
+         rather than ask about something that cannot be sent yet. */
+      if (element.tagName === 'BUTTON' && element.form && !element.form.checkValidity()) {
+        return;
+      }
+
       event.preventDefault();
       pending = element;
 
       question.textContent = element.getAttribute('data-confirm');
+
+      /* "Cancel" beside "Cancel my request" would be ambiguous, so the
+         control can name the way back out: "Keep my request". */
+      if (dismiss) {
+        dismiss.textContent = element.getAttribute('data-confirm-dismiss') || dismissDefault;
+      }
+      if (title) {
+        title.textContent = element.getAttribute('data-confirm-title') || titleDefault;
+      }
 
       /* The button says what it will do — "Withdraw", "Delete" — taken from
          the control that was clicked, so the dialog never asks a vague
@@ -113,7 +138,7 @@
         var submit = element.querySelector('button[type="submit"], button:not([type])');
         label = submit ? submit.textContent.trim() : '';
       }
-      if (!label && element.tagName === 'A') {
+      if (!label && (element.tagName === 'A' || element.tagName === 'BUTTON')) {
         label = element.textContent.trim();
       }
 
@@ -134,6 +159,11 @@
         /* submit() skips this handler, which is what we want — the question
            has already been answered. */
         element.submit();
+      } else if (element.tagName === 'BUTTON') {
+        /* Click it for real, so the form is sent with this button's own
+           name and value (decision=reject, say). */
+        element.nexuseConfirmed = true;
+        element.click();
       } else {
         window.location.href = element.getAttribute('href');
       }
@@ -144,7 +174,7 @@
     document.querySelectorAll('[data-confirm]').forEach(function (element) {
       element.addEventListener('submit', ask);
 
-      if (element.tagName === 'A') {
+      if (element.tagName === 'A' || element.tagName === 'BUTTON') {
         element.addEventListener('click', ask);
       }
     });
@@ -343,6 +373,8 @@
       endIn.min = startIn.value;
       draw();
       check();
+      /* Setting .value fires no change event: tell the rental total. */
+      form.dispatchEvent(new CustomEvent('nexuse:dates'));
     });
 
     var timer = null;
@@ -804,6 +836,68 @@
     });
   }
 
+  /* ------------------------------------------------ browse filter row -- */
+  /* Each filter button on Browse is a <details>, which already opens and
+     closes on its own. This adds what a menu is expected to do: only one open
+     at a time, a click elsewhere or Escape closes it, the page behind a phone
+     bottom sheet stays still, and the address leaves out empty filters. */
+  function initShopFilters() {
+    var form = document.querySelector('[data-shop-filters]');
+    if (!form) return;
+
+    var pills = Array.prototype.slice.call(form.querySelectorAll('details.fpill'));
+    var phone = window.matchMedia('(max-width: 720px)');
+
+    function closeAll(except) {
+      pills.forEach(function (pill) {
+        if (pill !== except) pill.open = false;
+      });
+    }
+
+    pills.forEach(function (pill) {
+      pill.addEventListener('toggle', function () {
+        if (pill.open) closeAll(pill);
+        var anyOpen = pills.some(function (p) { return p.open; });
+        document.body.classList.toggle('modal-open', anyOpen && phone.matches);
+      });
+    });
+
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('details.fpill')) closeAll(null);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      var open = pills.filter(function (p) { return p.open; })[0];
+      if (!open) return;
+      open.open = false;
+      open.querySelector('summary').focus();
+    });
+
+    /* /browse?category=3 rather than /browse?q=&category=3&min_price=&… */
+    form.addEventListener('submit', function () {
+      /* form.elements, not querySelectorAll: the search box lives outside
+         the form element and joins it through form="shop-filters". */
+      Array.prototype.forEach.call(form.elements, function (field) {
+        if (!field.name) return;
+        var empty = field.value === '' && (field.type !== 'radio' || field.checked);
+        if (empty) field.disabled = true;
+      });
+      /* Newest first is the default when nothing is searched for. */
+      var sort = form.querySelector('input[name="sort"]:checked');
+      var q = form.elements.namedItem('q');
+      if (sort && sort.value === 'newest' && q && q.value === '') sort.disabled = true;
+    });
+
+    /* Back from the results: the browser may restore this page as it was
+       left, with those fields still switched off. */
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+      Array.prototype.forEach.call(form.elements, function (field) { field.disabled = false; });
+      closeAll(null);
+    });
+  }
+
   /* A Copy button beside each bank detail in the donation dialog. Built here,
      not in the HTML, so there is no dead button when scripting is off. */
   function initCopyButtons() {
@@ -939,12 +1033,114 @@
     sync();
   }
 
+  /* --------------------------------------------------- admin tabs ------ */
+  /* The dashboard's newest listings, requests and complaints: one panel at a
+     time, and a box that filters the rows of the one showing. Without
+     JavaScript all three panels simply show, one under another. */
+  function initAdminTabs() {
+    document.querySelectorAll('[data-adm-tabs]').forEach(function (box) {
+      var tabs = box.querySelectorAll('[data-tab]');
+      var filter = box.querySelector('[data-adm-filter]');
+      var empty = box.querySelector('[data-adm-empty]');
+      var current = null;
+
+      function apply() {
+        var words = filter ? filter.value.trim().toLowerCase() : '';
+        var shown = 0;
+        var rows = current ? current.querySelectorAll('tbody tr:not(.adm-none)') : [];
+        Array.prototype.forEach.call(rows, function (row) {
+          var match = !words || row.textContent.toLowerCase().indexOf(words) !== -1;
+          row.hidden = !match;
+          if (match) shown++;
+        });
+        var none = current ? current.querySelector('.adm-none') : null;
+        if (none) none.hidden = words !== '';
+        if (empty) empty.hidden = !(words && shown === 0);
+      }
+
+      function select(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          var panel = document.getElementById(t.getAttribute('data-tab'));
+          if (panel) panel.hidden = !on;
+          if (on) current = panel;
+        });
+        apply();
+      }
+
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { select(tab); });
+        /* Arrow keys move between tabs, as a tab list should. */
+        tab.addEventListener('keydown', function (event) {
+          var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+          if (!step) return;
+          var next = tabs[(i + step + tabs.length) % tabs.length];
+          select(next);
+          next.focus();
+        });
+      });
+      if (filter) filter.addEventListener('input', apply);
+
+      /* Arriving with #complaints in the address opens that tab. */
+      var wanted = window.location.hash === '#complaints' ? box.querySelector('[data-tab="tab-complaints"]') : null;
+      select(wanted || tabs[0]);
+    });
+  }
+
+  /* ----------------------------------------------------- rental total --- */
+  /* Under a rental's dates: "Rs 800.00 × 9 days  Rs 7,200.00". Both the
+     first and the return day count, as rental_days() counts them in PHP. */
+  function initRentTotal() {
+    document.querySelectorAll('[data-rent-total]').forEach(function (box) {
+      var form = box.closest('form');
+      if (!form) return;
+      var start = form.querySelector('input[name="start_date"]');
+      var end = form.querySelector('input[name="return_date"]');
+      var sum = box.querySelector('[data-rent-total-sum]');
+      var amount = box.querySelector('[data-rent-total-amount]');
+      var rate = parseFloat(box.getAttribute('data-rate'));
+      if (!start || !end || !sum || !amount || !(rate >= 0)) return;
+
+      function money(n) {
+        return 'Rs ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function dayNumber(value) {
+        var t = Date.parse(value + 'T00:00:00Z');   /* UTC: no daylight-saving gaps */
+        return isNaN(t) ? null : Math.round(t / 86400000);
+      }
+      function update() {
+        var a = dayNumber(start.value), b = dayNumber(end.value);
+        if (a === null || b === null || b < a) { box.hidden = true; return; }
+        var days = b - a + 1;
+        sum.textContent = money(rate) + ' × ' + days + (days === 1 ? ' day' : ' days');
+        amount.textContent = money(rate * days);
+        box.hidden = false;
+      }
+      /* After the other date handlers, which may move the return date. */
+      function later() { setTimeout(update, 0); }
+
+      ['input', 'change'].forEach(function (type) {
+        start.addEventListener(type, later);
+        end.addEventListener(type, later);
+      });
+      form.addEventListener('nexuse:dates', later);
+      update();
+    });
+  }
+
   /* ------------------------------------------------------ auto-submit --- */
   /* Filter selects re-run the search on change. */
   function initAutoSubmit() {
     document.querySelectorAll('[data-auto-submit]').forEach(function (element) {
       element.addEventListener('change', function () {
-        if (element.form) element.form.submit();
+        if (!element.form) return;
+        /* requestSubmit() runs the form's submit handlers, as a button would;
+           submit() skips them. */
+        if (element.form.requestSubmit) element.form.requestSubmit();
+        else element.form.submit();
       });
     });
   }
@@ -1082,10 +1278,13 @@
     initModals();
     initConfirms();          /* after initModals(): it drives one of them */
     initCategoryDialogs();   /* after initModals(): it opens the rename one */
+    initShopFilters();
     initCopyButtons();
     initGallery();
     initListingTypeFields();
     initDateRange();
+    initRentTotal();
+    initAdminTabs();
     initAutoSubmit();
     initAuthArt();
     initViewToggle();

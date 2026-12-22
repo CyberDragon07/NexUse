@@ -58,6 +58,7 @@ class HomeController extends Controller
             'pageTitle'  => 'Home',
             'navActive'  => 'home',
             'sections'   => $sections,
+            'typeCounts' => $available,   // per type, for the type pills
             'categories' => array_slice($categories, 0, 8),
             'cities'     => User::topCities(6),
             // From this member's own recent searches; empty for guests.

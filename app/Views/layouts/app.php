@@ -30,6 +30,7 @@ $containerClass = 'container';
 if (!empty($narrow))    { $containerClass .= ' container-narrow'; }
 if (!empty($formWidth)) { $containerClass .= ' container-form'; }
 if (!empty($authWide))  { $containerClass .= ' container-auth'; }
+if (!empty($adminNav))  { $containerClass .= ' is-admin'; }   // the admin console layout, app.css §39
 ?>
 <!DOCTYPE html>
 <html lang="en" data-base="<?= e(rtrim(url(''), '/')) ?>">
@@ -166,7 +167,9 @@ if (!empty($authWide))  { $containerClass .= ' container-auth'; }
 
     <?php /* A link to #donate, so it opens without JavaScript too — see the partial. */ ?>
     <div class="donate-band">
-      <div>
+      <img class="donate-band-photo" src="<?= e(asset('img/photos/please-donate.jpg')) ?>" alt=""
+           width="140" height="117" loading="lazy">
+      <div class="donate-band-text">
         <strong>NexUse runs on donations.</strong>
         <span>No fees, no commission, no adverts. If it has helped you, help keep it free.</span>
       </div>
