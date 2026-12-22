@@ -84,7 +84,7 @@
       document.querySelectorAll('[data-confirm]').forEach(function (element) {
         element.addEventListener('submit', nativeConfirm);
 
-        if (element.tagName === 'A') {
+        if (element.tagName === 'A' || element.tagName === 'BUTTON') {
           element.addEventListener('click', nativeConfirm);
         }
       });
@@ -94,15 +94,40 @@
 
     var question = modal.querySelector('[data-confirm-question]');
     var go       = modal.querySelector('[data-confirm-go]');
+    var dismiss  = modal.querySelector('.confirm-actions [data-modal-close]');
+    var dismissDefault = dismiss ? dismiss.textContent : '';
+    var title    = modal.querySelector('#confirm-title');
+    var titleDefault = title ? title.textContent : '';
     var pending  = null;      /* what asked, waiting on the answer */
 
     function ask(event) {
       var element = event.currentTarget;
 
+      /* A button that was just confirmed clicks itself again: let it through. */
+      if (element.nexuseConfirmed) {
+        element.nexuseConfirmed = false;
+        return;
+      }
+
+      /* A form with an empty required field: let the browser say so first,
+         rather than ask about something that cannot be sent yet. */
+      if (element.tagName === 'BUTTON' && element.form && !element.form.checkValidity()) {
+        return;
+      }
+
       event.preventDefault();
       pending = element;
 
       question.textContent = element.getAttribute('data-confirm');
+
+      /* "Cancel" beside "Cancel my request" would be ambiguous, so the
+         control can name the way back out: "Keep my request". */
+      if (dismiss) {
+        dismiss.textContent = element.getAttribute('data-confirm-dismiss') || dismissDefault;
+      }
+      if (title) {
+        title.textContent = element.getAttribute('data-confirm-title') || titleDefault;
+      }
 
       /* The button says what it will do — "Withdraw", "Delete" — taken from
          the control that was clicked, so the dialog never asks a vague
@@ -113,7 +138,7 @@
         var submit = element.querySelector('button[type="submit"], button:not([type])');
         label = submit ? submit.textContent.trim() : '';
       }
-      if (!label && element.tagName === 'A') {
+      if (!label && (element.tagName === 'A' || element.tagName === 'BUTTON')) {
         label = element.textContent.trim();
       }
 
@@ -134,6 +159,11 @@
         /* submit() skips this handler, which is what we want — the question
            has already been answered. */
         element.submit();
+      } else if (element.tagName === 'BUTTON') {
+        /* Click it for real, so the form is sent with this button's own
+           name and value (decision=reject, say). */
+        element.nexuseConfirmed = true;
+        element.click();
       } else {
         window.location.href = element.getAttribute('href');
       }
@@ -144,7 +174,7 @@
     document.querySelectorAll('[data-confirm]').forEach(function (element) {
       element.addEventListener('submit', ask);
 
-      if (element.tagName === 'A') {
+      if (element.tagName === 'A' || element.tagName === 'BUTTON') {
         element.addEventListener('click', ask);
       }
     });

@@ -263,7 +263,9 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
                     placeholder="The item broke, or plans changed. <?= e(explode(' ', (string) $request['requester_name'])[0]) ?> will read this."></textarea>
         </div>
         <button type="submit" class="btn btn-danger btn-sm"
-                data-confirm="Cancel this accepted request? The other person will be told.">Cancel this request</button>
+                data-confirm="Cancel this accepted request? The other person will be told."
+                data-confirm-label="Yes, cancel it"
+                data-confirm-dismiss="Keep it">Cancel this request</button>
       </form>
     </details>
   </div>
@@ -280,7 +282,10 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
     <form method="post" action="<?= url('/requests/' . $id . '/withdraw') ?>">
       <?= csrf_field() ?>
       <button type="submit" class="btn btn-secondary"
-              data-confirm="Cancel this request?">Cancel my request</button>
+              data-confirm="<?= e(explode(' ', (string) $otherName)[0]) ?> will be told you no longer need “<?= e($request['listing_title']) ?>”<?= $status === 'accepted' ? ', and the item will be free for someone else' : '' ?>. This cannot be undone."
+              data-confirm-title="Cancel this request?"
+              data-confirm-label="Yes, cancel it"
+              data-confirm-dismiss="Keep my request">Cancel my request</button>
     </form>
   </div>
 <?php endif; ?>
