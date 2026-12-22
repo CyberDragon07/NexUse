@@ -83,8 +83,6 @@ if (!empty($adminNav))  { $containerClass .= ' is-admin'; }   // the admin conso
     <div class="header-actions">
       <?php if ($user !== null): ?>
 
-        <a class="btn btn-sm hide-sm" href="<?= url('/listings/create') ?>">+ Post an item</a>
-
         <?php /* A link to #notifications, so it opens without JavaScript too — see the partial. */ ?>
         <a class="notif-toggle" href="#notifications" data-modal-open="notifications">
           Notification
