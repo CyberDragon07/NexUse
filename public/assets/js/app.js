@@ -1033,6 +1033,63 @@
     sync();
   }
 
+  /* --------------------------------------------------- admin tabs ------ */
+  /* The dashboard's newest listings, requests and complaints: one panel at a
+     time, and a box that filters the rows of the one showing. Without
+     JavaScript all three panels simply show, one under another. */
+  function initAdminTabs() {
+    document.querySelectorAll('[data-adm-tabs]').forEach(function (box) {
+      var tabs = box.querySelectorAll('[data-tab]');
+      var filter = box.querySelector('[data-adm-filter]');
+      var empty = box.querySelector('[data-adm-empty]');
+      var current = null;
+
+      function apply() {
+        var words = filter ? filter.value.trim().toLowerCase() : '';
+        var shown = 0;
+        var rows = current ? current.querySelectorAll('tbody tr:not(.adm-none)') : [];
+        Array.prototype.forEach.call(rows, function (row) {
+          var match = !words || row.textContent.toLowerCase().indexOf(words) !== -1;
+          row.hidden = !match;
+          if (match) shown++;
+        });
+        var none = current ? current.querySelector('.adm-none') : null;
+        if (none) none.hidden = words !== '';
+        if (empty) empty.hidden = !(words && shown === 0);
+      }
+
+      function select(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          var panel = document.getElementById(t.getAttribute('data-tab'));
+          if (panel) panel.hidden = !on;
+          if (on) current = panel;
+        });
+        apply();
+      }
+
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { select(tab); });
+        /* Arrow keys move between tabs, as a tab list should. */
+        tab.addEventListener('keydown', function (event) {
+          var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+          if (!step) return;
+          var next = tabs[(i + step + tabs.length) % tabs.length];
+          select(next);
+          next.focus();
+        });
+      });
+      if (filter) filter.addEventListener('input', apply);
+
+      /* Arriving with #complaints in the address opens that tab. */
+      var wanted = window.location.hash === '#complaints' ? box.querySelector('[data-tab="tab-complaints"]') : null;
+      select(wanted || tabs[0]);
+    });
+  }
+
   /* ----------------------------------------------------- rental total --- */
   /* Under a rental's dates: "Rs 800.00 × 9 days  Rs 7,200.00". Both the
      first and the return day count, as rental_days() counts them in PHP. */
@@ -1227,6 +1284,7 @@
     initListingTypeFields();
     initDateRange();
     initRentTotal();
+    initAdminTabs();
     initAutoSubmit();
     initAuthArt();
     initViewToggle();

@@ -50,7 +50,11 @@ class AdminDashboardController extends Controller
             'averageRating'  => Review::platformAverage(),
             'latestListings' => Listing::latest(6),
             'latestRequests' => ItemRequest::latest(6),
-            'openComplaints' => Complaint::queue('open'),
+            // Open and being reviewed: the same set the complaint count counts.
+            'openComplaints' => array_merge(Complaint::queue('open'), Complaint::queue('reviewing')),
+            // For the broadcast dialog's audience choice.
+            'memberCount'    => User::count("role = 'member' AND status = 'active'"),
+            'adminCount'     => User::count("role = 'admin' AND status = 'active'"),
         ]);
     }
 

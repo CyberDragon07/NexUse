@@ -30,6 +30,7 @@ $containerClass = 'container';
 if (!empty($narrow))    { $containerClass .= ' container-narrow'; }
 if (!empty($formWidth)) { $containerClass .= ' container-form'; }
 if (!empty($authWide))  { $containerClass .= ' container-auth'; }
+if (!empty($adminNav))  { $containerClass .= ' is-admin'; }   // the admin console layout, app.css §39
 ?>
 <!DOCTYPE html>
 <html lang="en" data-base="<?= e(rtrim(url(''), '/')) ?>">
