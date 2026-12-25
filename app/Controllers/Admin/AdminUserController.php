@@ -11,6 +11,10 @@
  *   Deactivate → deactivate()  temporarily, against a complaint
  *   Lift       → reactivate()
  *
+ * Administrator accounts are off limits here: one administrator cannot
+ * deactivate, reactivate or otherwise change another administrator's account,
+ * nor their own (ProfileController also stops an admin closing their own).
+ *
  * Administrators do not edit a member's details or delete accounts. A
  * member's account is theirs; deleting it would also erase the other
  * members' reviews, requests and messages with them. When a member is the
@@ -244,6 +248,13 @@ class AdminUserController extends Controller
 
         if ($target === null) {
             $this->notFound('That user could not be found.');
+        }
+
+        /* One administrator never changes another administrator's account,
+           nor their own, from here. */
+        if ($target['role'] === 'admin' || (int) $target['user_id'] === (int) $admin['user_id']) {
+            $this->flash('error', 'Administrator accounts cannot be deactivated or reactivated.');
+            $this->redirect('/admin/users/' . $id);
         }
 
         if ($target['status'] !== 'suspended') {

@@ -309,10 +309,12 @@ class ProfileController extends Controller
         $this->requirePost('/profile');
         $this->verifyCsrf();
 
-        /* The last administrator cannot leave, or nobody can reach the admin
-           pages afterwards. The same rule guards AdminUserController::destroy. */
-        if ($user['role'] === 'admin' && User::count("role = 'admin'") <= 1) {
-            $this->flash('error', 'You are the only administrator. Promote someone else first.');
+        /* Administrators cannot delete their own account. The admin accounts
+           hold the platform's moderation record (deactivations, complaint
+           decisions, broadcasts), and an admin leaving on their own could
+           leave nobody able to reach the admin pages. */
+        if ($user['role'] === 'admin') {
+            $this->flash('error', 'Administrator accounts cannot be closed.');
             $this->redirect('/profile');
         }
 
