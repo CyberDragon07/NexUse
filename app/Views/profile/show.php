@@ -162,7 +162,16 @@ use App\Core\View;
   <?php View::partial('partials.trust_panel', ['trust' => $trust]); ?>
 </div>
 
-<?php /* Leaving is self-service, like joining. The dialog holds the form. */ ?>
+<?php /* Leaving is self-service, like joining. The dialog holds the form.
+         Administrators cannot close their own account (ProfileController). */ ?>
+<?php if (($user['role'] ?? '') === 'admin'): ?>
+<div class="card mt-2">
+  <div class="card-head"><h2>Close your account</h2></div>
+  <p class="muted small mb-0">
+    Administrator accounts cannot be closed, by you or by another administrator.
+  </p>
+</div>
+<?php else: ?>
 <div class="card danger-zone mt-2">
   <div class="card-head"><h2>Close your account</h2></div>
   <p class="muted small">
@@ -175,3 +184,4 @@ use App\Core\View;
 </div>
 
 <?php View::partial('partials.close_account_modal'); ?>
+<?php endif; ?>

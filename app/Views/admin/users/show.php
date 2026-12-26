@@ -102,7 +102,15 @@ $when      = static fn(?string $at): string => $at ? date('j M Y, g:i a', (int) 
   <?php endif; ?>
 </div>
 
-<?php if ($suspended): ?>
+<?php if ($isSelf || $target['role'] === 'admin'): ?>
+  <div class="alert alert-info mb-2">
+    <span>
+      <?= $isSelf ? 'This is your own account.' : 'This is an administrator account.' ?>
+      Administrators cannot deactivate, change or delete another administrator's account,
+      and cannot close their own.
+    </span>
+  </div>
+<?php elseif ($suspended): ?>
   <div class="card mb-2">
     <div class="card-head"><h2>Deactivated</h2></div>
 
@@ -126,8 +134,6 @@ $when      = static fn(?string $at): string => $at ? date('j M Y, g:i a', (int) 
       <button type="submit" class="btn">Reactivate now</button>
     </form>
   </div>
-<?php elseif ($isSelf || $target['role'] === 'admin'): ?>
-  <div class="alert alert-info mb-2"><span>Administrator accounts cannot be deactivated.</span></div>
 <?php else: ?>
   <div class="card mb-2">
     <div class="card-head"><h2>Deactivate temporarily</h2></div>

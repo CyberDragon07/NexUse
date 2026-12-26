@@ -63,11 +63,27 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
       <span class="k">Type</span>
       <span class="v"><?= e(request_type_label((string) $request['request_type'])) ?></span>
     </li>
+    <?php $qty = (int) ($request['quantity'] ?? 1); ?>
+    <?php if (has_quantity((string) $request['listing_type']) && ($qty > 1 || (int) ($request['listing_quantity'] ?? 1) > 1)): ?>
+      <li>
+        <span class="k">Quantity</span>
+        <span class="v"><?= $qty ?></span>
+      </li>
+    <?php endif; ?>
     <?php if (in_array($request['listing_type'], ['sell', 'rent'], true)): ?>
       <li>
-        <span class="k"><?= $request['listing_type'] === 'rent' ? 'Rate' : 'Asking price' ?></span>
+        <span class="k"><?= $request['listing_type'] === 'rent' ? 'Rate' : ($qty > 1 ? 'Price each' : 'Asking price') ?></span>
         <span class="v">
           <?= e(money($request['listing_price'])) ?><?= $request['listing_type'] === 'rent' ? ' per day' : '' ?>
+        </span>
+      </li>
+    <?php endif; ?>
+    <?php if ($request['listing_type'] === 'sell' && $qty > 1): ?>
+      <li class="rent-total-row">
+        <span class="k">Total</span>
+        <span class="v">
+          <strong><?= e(money((float) $request['listing_price'] * $qty)) ?></strong>
+          <span class="small muted">(<?= e(money($request['listing_price'])) ?> × <?= $qty ?>)</span>
         </span>
       </li>
     <?php endif; ?>
@@ -221,6 +237,26 @@ $sharedContact = in_array($status, ['accepted', 'completed'], true);
         </div>
         <?php if ($request['listing_type'] === 'rent'): ?>
           <?php \App\Core\View::partial('partials.rent_total', ['rate' => $request['listing_price']]); ?>
+        <?php endif; ?>
+      <?php else: ?>
+        <?php
+          /* How many are still free once other accepted requests are counted. */
+          $freeForThis = \App\Models\Listing::unitsFree(
+              ['listing_id' => (int) $request['listing_id'], 'quantity' => (int) ($request['listing_quantity'] ?? 1)],
+              $id
+          );
+        ?>
+        <?php if ($qty > $freeForThis): ?>
+          <div class="alert alert-warning">
+            <span><strong>Not enough left to accept this.</strong>
+              <?= $freeForThis === 0
+                  ? 'Every one is already promised to another accepted request.'
+                  : 'This asks for ' . $qty . ', but only ' . $freeForThis . ' ' . ($freeForThis === 1 ? 'is' : 'are') . ' not promised to someone else.' ?>
+              Decline, or wait until another request is completed or cancelled.</span>
+          </div>
+        <?php elseif ((int) ($request['listing_quantity'] ?? 1) > 1): ?>
+          <p class="small history-ok mb-2">✓ <?= $freeForThis ?> of <?= (int) $request['listing_quantity'] ?> are free.
+            Accepting holds <?= $qty ?> for <?= e(explode(' ', (string) $request['requester_name'])[0]) ?><?= $freeForThis - $qty > 0 ? ', leaving ' . ($freeForThis - $qty) . ' for others' : '' ?>.</p>
         <?php endif; ?>
       <?php endif; ?>
 

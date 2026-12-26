@@ -182,9 +182,17 @@ $condition = (string) $listing['item_condition'];
 
       <h1 style="font-size:23px;"><?= e($listing['title']) ?></h1>
 
+      <?php
+        /* Several of one item: how many are left, and how many of those are
+           already promised to accepted requests. */
+        $stock    = (int) ($listing['quantity'] ?? 1);
+        $multi    = has_quantity($type) && $stock > 1;
+        $freeNow  = has_quantity($type) ? \App\Models\Listing::unitsFree($listing) : 1;
+      ?>
+
       <div class="mb-2">
         <?php if ($type === 'sell'): ?>
-          <span class="listing-price" style="font-size:26px;"><?= e(money($listing['price'])) ?></span>
+          <span class="listing-price" style="font-size:26px;"><?= e(money($listing['price'])) ?><?php if ($multi): ?><span class="per"> each</span><?php endif; ?></span>
           <?php /* A buyer's first question about a second-hand sale is always
                    "new or used?" — so it sits next to the price, not buried in
                    the spec list below. */ ?>
@@ -206,6 +214,17 @@ $condition = (string) $listing['item_condition'];
             <?php if ($condition !== 'new'): ?><span class="muted">(used)</span><?php endif; ?>
           </span>
         </li>
+        <?php if (has_quantity($type) && ($stock > 1 || $freeNow < $stock)): ?>
+          <li>
+            <span class="k">Quantity</span>
+            <span class="v">
+              <?= $freeNow ?> available
+              <?php if ($stock - $freeNow > 0): ?>
+                <span class="muted">(<?= $stock - $freeNow ?> promised to accepted requests)</span>
+              <?php endif; ?>
+            </span>
+          </li>
+        <?php endif; ?>
         <li><span class="k">Category</span><span class="v"><?= e($listing['category_name'] ?? 'Uncategorised') ?></span></li>
         <li><span class="k">Location</span><span class="v"><?= location_or_prompt($listing['location'] ?? null, '—') ?></span></li>
         <li><span class="k">Listed</span><span class="v"><?= e(time_ago((string) $listing['created_at'])) ?></span></li>
@@ -224,7 +243,10 @@ $condition = (string) $listing['item_condition'];
 
       <?php elseif ($listing['status'] !== 'available'): ?>
         <div class="alert alert-warning mb-0">
-          <span>This item is currently reserved. Check back later, or browse similar items.</span>
+          <span><?= $listing['status'] === 'completed'
+              ? 'This item is no longer available — it has gone to another member.'
+              : ($multi ? 'Every one of these is currently promised to someone. Check back later, or browse similar items.'
+                        : 'This item is currently reserved. Check back later, or browse similar items.') ?></span>
         </div>
 
       <?php elseif ($existingRequest !== null): ?>
@@ -272,6 +294,14 @@ $condition = (string) $listing['item_condition'];
             <?php if ($type === 'rent'): ?>
               <?php View::partial('partials.rent_total', ['rate' => $listing['price']]); ?>
             <?php endif; ?>
+          <?php endif; ?>
+
+          <?php if (has_quantity($type)): ?>
+            <?php View::partial('partials.quantity_field', [
+                'free'  => $freeNow,
+                'price' => $type === 'sell' ? $listing['price'] : 0,
+                'error' => null,   /* already in the alert above */
+            ]); ?>
           <?php endif; ?>
 
           <details class="mb-1" <?= old('message') !== '' ? 'open' : '' ?>>

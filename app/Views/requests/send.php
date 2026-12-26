@@ -49,6 +49,8 @@ $heading = match ($type) {
         <span class="listing-price"><?= e(money($listing['price'])) ?></span>
         <?php if ($listing['listing_type'] === 'rent'): ?>
           <span class="per small muted">per day</span>
+        <?php elseif ((int) ($listing['quantity'] ?? 1) > 1): ?>
+          <span class="per small muted">each</span>
         <?php endif; ?>
       <?php else: ?>
         <span class="listing-price free">Free</span>
@@ -102,6 +104,11 @@ $heading = match ($type) {
             ? 'Donors often choose based on who needs the item most, so it helps to say why you are asking.'
             : 'Say when you could collect it, and ask anything you need to know.' ?>
       </p>
+      <?php \App\Core\View::partial('partials.quantity_field', [
+          'free'  => \App\Models\Listing::unitsFree($listing),
+          'price' => $listing['listing_type'] === 'sell' ? $listing['price'] : 0,
+          'error' => $errors['quantity'] ?? null,
+      ]); ?>
     <?php endif; ?>
 
     <div class="form-group mb-0">

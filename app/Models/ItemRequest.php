@@ -49,7 +49,7 @@ class ItemRequest extends Model
     {
         return Database::one(
             'SELECT r.*,
-                    l.title AS listing_title, l.listing_type, l.price AS listing_price,
+                    l.title AS listing_title, l.listing_type, l.price AS listing_price, l.quantity AS listing_quantity,
                     l.status AS listing_status, l.location AS listing_location,
                     req.name AS requester_name, req.email AS requester_email, req.phone AS requester_phone,
                     own.name AS owner_name, own.email AS owner_email, own.phone AS owner_phone
@@ -77,7 +77,7 @@ class ItemRequest extends Model
         }
 
         return Database::all(
-            "SELECT r.*, l.title AS listing_title, l.listing_type, l.price AS listing_price,
+            "SELECT r.*, l.title AS listing_title, l.listing_type, l.price AS listing_price, l.quantity AS listing_quantity,
                     own.name AS owner_name, own.avatar_path AS owner_avatar
              FROM requests r
              JOIN listings l ON l.listing_id = r.listing_id
@@ -103,7 +103,7 @@ class ItemRequest extends Model
         }
 
         return Database::all(
-            "SELECT r.*, l.title AS listing_title, l.listing_type, l.price AS listing_price,
+            "SELECT r.*, l.title AS listing_title, l.listing_type, l.price AS listing_price, l.quantity AS listing_quantity,
                     req.name AS requester_name, req.avatar_path AS requester_avatar
              FROM requests r
              JOIN listings l ON l.listing_id = r.listing_id

@@ -276,6 +276,7 @@ class ListingController extends Controller
                 'warranty_info'  => $input['warranty_info'] !== '' ? $input['warranty_info'] : null,
                 'listing_type'   => $input['listing_type'],
                 'price'          => $input['price'],
+                'quantity'       => $input['quantity'],
                 'location'       => $input['location'] !== '' ? $input['location'] : ($user['city'] ?? null),
                 'status'         => 'available',
             ]);
@@ -428,6 +429,22 @@ class ListingController extends Controller
             $errors['status'] = 'Choose a valid availability.';
         }
 
+        /* Everything handed over leaves a quantity of 0. The owner can still
+           edit the listing's details while it stays completed. */
+        if (isset($errors['quantity']) && trim((string) $input['quantity_raw']) === '0' && $status === 'completed') {
+            unset($errors['quantity']);
+            $input['quantity'] = 0;
+        }
+
+        /* The quantity cannot drop below what accepted requests already hold:
+           those units are promised to someone. */
+        $held = Listing::unitsHeld($id);
+
+        if (!isset($errors['quantity']) && has_quantity((string) $input['listing_type']) && $input['quantity'] < $held) {
+            $errors['quantity'] = $held . ' ' . ($held === 1 ? 'is' : 'are')
+                . ' promised to accepted requests, so the quantity cannot be lower than that.';
+        }
+
         if (!empty($errors)) {
             $this->redirectWithErrors('/listings/' . $id . '/edit', $errors);
         }
@@ -443,10 +460,19 @@ class ListingController extends Controller
             'warranty_info'  => $input['warranty_info'] !== '' ? $input['warranty_info'] : null,
             'listing_type'   => $input['listing_type'],
             'price'          => $input['price'],
+            'quantity'       => $input['quantity'],
             'location'       => $input['location'] !== '' ? $input['location'] : null,
             'status'         => $status,
             'is_hidden'      => Request::post('is_hidden') === '1' ? 1 : 0,
         ]);
+
+        /* "Available" with every unit already promised would invite requests
+           that cannot be accepted: it is reserved until one is free again. */
+        if ($status === 'available' && has_quantity((string) $input['listing_type'])
+            && Listing::unitsFree(['listing_id' => $id, 'quantity' => $input['quantity']]) <= 0) {
+            $status = 'reserved';
+            Listing::setStatus($id, $status);
+        }
 
         foreach ($this->storeImages($id, ListingImage::countForListing($id)) as $warning) {
             $this->flash('error', 'Image not added — ' . $warning);
@@ -627,6 +653,8 @@ class ListingController extends Controller
             'location'       => Request::post('location'),
             'price_raw'      => Request::post('price'),
             'price'          => null,
+            'quantity_raw'   => Request::post('quantity'),
+            'quantity'       => 1,
         ];
     }
 
@@ -714,6 +742,24 @@ class ListingController extends Controller
             } else {
                 $input['price'] = round((float) $raw, 2);
             }
+        }
+
+        /* How many: sales and donations can offer several of one item;
+           rentals and loans are always one. Blank means one. */
+        if (has_quantity((string) $input['listing_type'])) {
+            $raw = trim((string) $input['quantity_raw']);
+
+            if ($raw === '') {
+                $input['quantity'] = 1;
+            } elseif (!ctype_digit($raw) || (int) $raw < 1) {
+                $errors['quantity'] = 'Enter how many you have — a whole number, 1 or more.';
+            } elseif ((int) $raw > Listing::MAX_QUANTITY) {
+                $errors['quantity'] = 'The most one listing can offer is ' . Listing::MAX_QUANTITY . '.';
+            } else {
+                $input['quantity'] = (int) $raw;
+            }
+        } else {
+            $input['quantity'] = 1;
         }
 
         return $errors;

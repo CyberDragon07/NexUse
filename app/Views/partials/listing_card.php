@@ -77,7 +77,7 @@ $isReserved = (string) ($item['status'] ?? '') === 'reserved';
 
     <div class="listing-meta">
       <?php if ($cardType === 'sell'): ?>
-        <span class="listing-price"><?= e(money($item['price'])) ?></span>
+        <span class="listing-price"><?= e(money($item['price'])) ?><?php if ((int) ($item['quantity'] ?? 1) > 1): ?><span class="per"> each</span><?php endif; ?></span>
       <?php elseif ($cardType === 'rent'): ?>
         <span class="listing-price"><?= e(money($item['price'])) ?><span class="per"> / day</span></span>
       <?php else: ?>
@@ -86,6 +86,9 @@ $isReserved = (string) ($item['status'] ?? '') === 'reserved';
 
       <span><?= location_or_prompt($item['location'] ?? null) ?></span>
     </div>
+    <?php if (has_quantity($cardType) && (int) ($item['quantity'] ?? 1) > 1): ?>
+      <p class="listing-stock"><?= (int) $item['quantity'] ?> in stock</p>
+    <?php endif; ?>
 
     <?php if (!empty($item['owner_name'])): ?>
       <p class="listing-owner">
