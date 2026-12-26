@@ -27,6 +27,14 @@ $id = (int) $request['request_id'];
     <?= e($request['requester_name']) ?>.
   </p>
 
+  <?php if (has_quantity((string) $request['listing_type']) && (int) ($request['listing_quantity'] ?? 1) > 1): ?>
+    <?php $handed = (int) $request['quantity']; $left = max(0, (int) $request['listing_quantity'] - $handed); ?>
+    <div class="alert alert-info">
+      <span>This hands over <strong><?= $handed ?></strong> of your <?= (int) $request['listing_quantity'] ?>.
+        <?= $left > 0 ? $left . ' will stay on the listing.' : 'None will be left, so the listing will be marked as gone.' ?></span>
+    </div>
+  <?php endif; ?>
+
   <?php if ($returnable && !empty($request['return_date'])): ?>
     <?php
     $due  = (string) $request['return_date'];

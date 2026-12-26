@@ -5527,3 +5527,14 @@ body::before {
   .adm-filter { width: auto; }
   .adm-vbar-label { font-size: 10px; }
 }
+
+/* =====================================================================
+   40. Quantity — several of one item for sale or donation
+   ===================================================================== */
+.qty-row { display: flex; align-items: center; gap: 12px; }
+.qty-row input { width: 110px; }
+.qty-chip {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink); font-size: 12px; font-weight: 600;
+}
+.listing-stock { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; color: var(--green); }

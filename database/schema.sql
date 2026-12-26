@@ -100,6 +100,9 @@ CREATE TABLE listings (
   proof_path      VARCHAR(255) DEFAULT NULL,   -- optional receipt photo, owner and admin only
   listing_type    ENUM('sell','rent','share','donate')          NOT NULL,
   price           DECIMAL(10,2) DEFAULT NULL,  -- sale price, or rent per day
+  -- How many the owner still has to hand over (sales and donations; rentals
+  -- and loans are always 1). See migration 004.
+  quantity        INT UNSIGNED NOT NULL DEFAULT 1,
   location        VARCHAR(120) DEFAULT NULL,
   status          ENUM('available','reserved','completed','removed') NOT NULL DEFAULT 'available',
   is_hidden       TINYINT(1)   NOT NULL DEFAULT 0,   -- owner hid it from Browse
@@ -154,6 +157,7 @@ CREATE TABLE requests (
   requester_id       INT UNSIGNED NOT NULL,
   owner_id           INT UNSIGNED NOT NULL,
   request_type       ENUM('buy','rent','borrow','donation') NOT NULL,
+  quantity           INT UNSIGNED NOT NULL DEFAULT 1,   -- how many this request asks for
   message            TEXT         DEFAULT NULL,
   -- 'expired' is what the scheduler sets on a request nobody answered. It is
   -- not the same as 'withdrawn', and the difference matters when you are

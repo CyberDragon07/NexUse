@@ -136,6 +136,20 @@ $selectedType = (string) old('listing_type', in_array($askedType, \App\Models\Li
         <?php endif; ?>
       </div>
 
+      <?php /* Sales and donations only — app.js hides this for rentals and loans,
+               which are always one item. */ ?>
+      <div class="form-group" id="quantity-group" data-quantity-only>
+        <label for="quantity">How many do you have?</label>
+        <input type="number" id="quantity" name="quantity" min="1" max="<?= \App\Models\Listing::MAX_QUANTITY ?>" step="1"
+               value="<?= e((string) old('quantity', '1')) ?>" inputmode="numeric"
+               class="<?= isset($errors['quantity']) ? 'has-error' : '' ?>">
+        <?php if (isset($errors['quantity'])): ?>
+          <p class="field-error"><?= e($errors['quantity']) ?></p>
+        <?php else: ?>
+          <p class="field-hint">Identical items, all in the same condition. People can ask for several.</p>
+        <?php endif; ?>
+      </div>
+
       <div class="form-group">
         <label for="location">Location</label>
         <input type="text" id="location" name="location"

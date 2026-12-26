@@ -86,6 +86,7 @@ $tabs = [
               <a href="<?= url('/listings/' . (int) $r['listing_id']) ?>" class="primary">
                 <?= e($r['listing_title']) ?>
               </a>
+              <?php if ((int) ($r['quantity'] ?? 1) > 1): ?><span class="qty-chip">× <?= (int) $r['quantity'] ?></span><?php endif; ?>
               <span class="sub"><?= e(time_ago((string) $r['created_at'])) ?></span>
             </td>
             <td>

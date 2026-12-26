@@ -21,7 +21,9 @@
  *
  * Rentals and loans book dates, not the whole item: accepting one reserves
  * only its period, and the listing stays open for other dates. A sale or a
- * donation is one item for one person, so accepting it reserves the listing.
+ * donation can hold several of one item: each request asks for a number,
+ * accepting it holds those units, completing it takes them off the stock,
+ * and the listing is reserved only once every unit is promised.
  */
 
 declare(strict_types=1);
@@ -100,6 +102,23 @@ class RequestController extends Controller
         $endDate   = Request::post('return_date');
         $errors    = [];
 
+        /* How many: a sale or donation can have several of one item. The
+           request may ask for up to what nobody has been promised yet. */
+        $quantity = 1;
+
+        if (has_quantity((string) $listing['listing_type'])) {
+            $free = Listing::unitsFree($listing);
+            $raw  = trim(Request::post('quantity', '1'));
+
+            if (!ctype_digit($raw) || (int) $raw < 1) {
+                $errors['quantity'] = 'Ask for at least one.';
+            } elseif ((int) $raw > $free) {
+                $errors['quantity'] = 'Only ' . $free . ' ' . ($free === 1 ? 'is' : 'are') . ' available — ask for ' . $free . ' or fewer.';
+            } else {
+                $quantity = (int) $raw;
+            }
+        }
+
         if ($message !== '' && mb_strlen($message) > 1000) {
             $errors['message'] = 'Keep your message under 1000 characters.';
         }
@@ -129,6 +148,7 @@ class RequestController extends Controller
             'requester_id' => $userId,
             'owner_id'     => $ownerId,
             'request_type' => $type,
+            'quantity'     => $quantity,
             'message'      => $message !== '' ? $message : null,
             'status'       => 'pending',
             'start_date'   => $returnable && $startDate !== '' ? $startDate : null,
@@ -144,7 +164,7 @@ class RequestController extends Controller
                 'rent'   => 'rent',
                 'borrow' => 'borrow',
                 default  => 'receive',
-            } . ' "' . $listing['title'] . '"'
+            } . ($quantity > 1 ? ' ' . $quantity . ' of' : '') . ' "' . $listing['title'] . '"'
                 . ($returnable ? ' from ' . short_date($startDate) . ' to ' . short_date($endDate) : '')
                 . '. Accept or decline it — nothing happens until you do.',
             '/requests/' . $requestId
@@ -304,15 +324,19 @@ class RequestController extends Controller
                 $update['start_date']  = $start;
                 $update['return_date'] = $end;
             } else {
-                /* A sale or a donation goes to one person. */
-                $taken = ItemRequest::count(
-                    "listing_id = ? AND status = 'accepted' AND request_id <> ?",
-                    [$listingId, $id]
-                );
+                /* A sale or a donation: there must be enough units that no
+                   other accepted request holds. With one item, that means one
+                   accepted request at a time, as before. */
+                $listing = Listing::find($listingId);
+                $free    = $listing !== null ? Listing::unitsFree($listing, $id) : 0;
+                $wanted  = (int) $request['quantity'];
 
-                if ($taken > 0) {
-                    $this->flash('error', 'Not accepted — you have already accepted another request for this item. '
-                        . 'Complete or cancel that one first.');
+                if ($wanted > $free) {
+                    $this->flash('error', 'Not accepted — ' . ($free === 0
+                        ? 'every one of these is already promised to another accepted request. Complete or cancel that first.'
+                        : 'this asks for ' . $wanted . ', but only ' . $free . ' ' . ($free === 1 ? 'is' : 'are')
+                          . ' not promised to someone else. Ask ' . explode(' ', (string) $request['requester_name'])[0]
+                          . ' to send a new request for fewer, or decline.'));
                     $this->redirect('/requests/' . $id);
                 }
             }
@@ -340,11 +364,18 @@ class RequestController extends Controller
                     . ($clashing > 0 ? ' ' . $clashing . ' other pending request' . ($clashing === 1 ? ' overlaps' : 's overlap')
                         . ' those dates — they cannot be accepted unless you change their dates.' : ''));
             } else {
-                // The item is now promised to someone.
-                Listing::setStatus($listingId, 'reserved');
-                $this->notifyListingWatchers($listingId, (string) $request['listing_title'], 'reserved', $id);
+                /* These units are now promised. The listing is reserved only
+                   once every unit is; until then others can still ask. */
+                if (Listing::syncStock($listingId) === 'reserved') {
+                    $this->notifyListingWatchers($listingId, (string) $request['listing_title'], 'reserved', $id);
+                }
 
-                $this->flash('success', 'Request accepted. Arrange the handover between yourselves.');
+                $left = ($after = Listing::find($listingId)) !== null ? Listing::unitsFree($after) : 0;
+
+                $this->flash('success', 'Request accepted. Arrange the handover between yourselves.'
+                    . ((int) ($after['quantity'] ?? 1) > 1 || (int) $request['quantity'] > 1
+                        ? ' ' . ($left === 0 ? 'None are left for other people, so the listing is now reserved.'
+                        : $left . ' ' . ($left === 1 ? 'is' : 'are') . ' still free for other people.') : ''));
             }
         } else {
             ItemRequest::update($id, [
@@ -442,16 +473,25 @@ class RequestController extends Controller
         Trust::refresh((int) $request['requester_id']);
         Trust::refresh((int) $request['owner_id']);
 
-        /* A sold or donated item is gone; a returned one is available again.
-           For a rental the booking simply stops counting now it is completed,
-           so the calendar frees the remaining dates by itself. */
-        Listing::setStatus(
-            (int) $request['listing_id'],
-            $returnable ? 'available' : 'completed'
-        );
+        /* A returned item is available again; for a rental the booking simply
+           stops counting now it is completed, so the calendar frees the
+           remaining dates by itself. A sale or donation hands its units
+           over: they come off the quantity, and the listing is completed
+           once none are left. */
+        if ($returnable) {
+            Listing::setStatus((int) $request['listing_id'], 'available');
+        } else {
+            $listing = Listing::find((int) $request['listing_id']);
 
-        if (!$returnable) {
-            $this->notifyListingWatchers((int) $request['listing_id'], (string) $request['listing_title'], 'completed', $id);
+            if ($listing !== null) {
+                Listing::update((int) $request['listing_id'], [
+                    'quantity' => max(0, (int) $listing['quantity'] - (int) $request['quantity']),
+                ]);
+            }
+
+            if (Listing::syncStock((int) $request['listing_id']) === 'completed') {
+                $this->notifyListingWatchers((int) $request['listing_id'], (string) $request['listing_title'], 'completed', $id);
+            }
         }
 
         Notification::raise(
@@ -497,9 +537,13 @@ class RequestController extends Controller
 
         ItemRequest::update($id, ['status' => 'withdrawn']);
 
-        // Releasing an accepted request puts the item back on the market.
+        // Releasing an accepted request puts its units back on the market.
         if ($wasAccepted) {
-            Listing::setStatus((int) $request['listing_id'], 'available');
+            if (is_returnable((string) $request['listing_type'])) {
+                Listing::setStatus((int) $request['listing_id'], 'available');
+            } else {
+                Listing::syncStock((int) $request['listing_id']);
+            }
         }
 
         Notification::raise(
@@ -549,8 +593,8 @@ class RequestController extends Controller
 
         ItemRequest::update($id, ['status' => 'cancelled', 'owner_note' => mb_substr($reason, 0, 500)]);
 
-        if (!is_returnable((string) $request['listing_type'])) {
-            Listing::setStatus((int) $request['listing_id'], 'available');
+        if (!is_returnable((string) $request['listing_type'])
+            && Listing::syncStock((int) $request['listing_id']) === 'available') {
             $this->notifyListingWatchers((int) $request['listing_id'], (string) $request['listing_title'], 'available', $id);
         }
 

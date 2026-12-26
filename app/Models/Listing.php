@@ -361,6 +361,67 @@ class Listing extends Model
         }
     }
 
+    /* ------------------------------------------------------- quantity -- */
+
+    /** The most of one item a listing can offer. */
+    public const MAX_QUANTITY = 999;
+
+    /**
+     * Units held by accepted requests: promised to someone, not yet handed over.
+     */
+    public static function unitsHeld(int $listingId, ?int $exceptRequestId = null): int
+    {
+        return (int) Database::value(
+            "SELECT COALESCE(SUM(quantity), 0) FROM requests
+              WHERE listing_id = ? AND status = 'accepted' AND request_id <> ?",
+            [$listingId, $exceptRequestId ?? 0]
+        );
+    }
+
+    /**
+     * Units nobody has been promised yet — what a new request can ask for.
+     *
+     * @param array<string, mixed> $listing
+     */
+    public static function unitsFree(array $listing, ?int $exceptRequestId = null): int
+    {
+        return max(0, (int) ($listing['quantity'] ?? 1) - self::unitsHeld((int) $listing['listing_id'], $exceptRequestId));
+    }
+
+    /**
+     * Bring a sale or donation's status in line with its stock, after a
+     * request was accepted, completed or called off: available while any
+     * unit is free, reserved when every unit is promised, completed when
+     * none are left. Rentals and loans, and removed listings, are left alone.
+     *
+     * @return string the status it now has
+     */
+    public static function syncStock(int $listingId): string
+    {
+        $listing = self::find($listingId);
+
+        if ($listing === null) {
+            return 'removed';
+        }
+
+        if ($listing['status'] === 'removed' || is_returnable((string) $listing['listing_type'])) {
+            return (string) $listing['status'];
+        }
+
+        $quantity = (int) $listing['quantity'];
+        $status   = match (true) {
+            $quantity <= 0                                         => 'completed',
+            $quantity - self::unitsHeld($listingId) <= 0           => 'reserved',
+            default                                                => 'available',
+        };
+
+        if ($status !== $listing['status']) {
+            self::update($listingId, ['status' => $status]);
+        }
+
+        return $status;
+    }
+
     /**
      * Hide a listing from Browse, or put it back on show.
      *

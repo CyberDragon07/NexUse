@@ -992,13 +992,18 @@
 
       priceGroup.style.display = needsPrice ? '' : 'none';
 
+      /* How many: sales and donations; a rental or loan is one item. */
+      document.querySelectorAll('[data-quantity-only]').forEach(function (el) {
+        el.style.display = (type === 'sell' || type === 'donate') ? '' : 'none';
+      });
+
       /* Available-from/until only means something for rentals and loans. */
       document.querySelectorAll('[data-returnable-only]').forEach(function (el) {
         el.style.display = (type === 'rent' || type === 'share') ? '' : 'none';
       });
 
       if (label) {
-        label.textContent = type === 'rent' ? 'Rent per day (Rs)' : 'Price (Rs)';
+        label.textContent = type === 'rent' ? 'Rent per day (Rs)' : 'Price each (Rs)';
       }
       if (input && !needsPrice) {
         input.value = '';
@@ -1127,6 +1132,34 @@
         end.addEventListener(type, later);
       });
       form.addEventListener('nexuse:dates', later);
+      update();
+    });
+  }
+
+  /* ------------------------------------------------------- sale total --- */
+  /* Price × how many, under the quantity field of a request to buy. */
+  function initSaleTotal() {
+    document.querySelectorAll('[data-sale-total]').forEach(function (box) {
+      var form = box.closest('form');
+      var input = form && form.querySelector('input[name="quantity"]');
+      var sum = box.querySelector('[data-sale-total-sum]');
+      var amount = box.querySelector('[data-sale-total-amount]');
+      var price = parseFloat(box.getAttribute('data-price'));
+      if (!input || !sum || !amount || !(price >= 0)) return;
+
+      function money(n) {
+        return 'Rs ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function update() {
+        var n = parseInt(input.value, 10);
+        var max = parseInt(input.getAttribute('max'), 10);
+        if (!(n >= 1) || (max && n > max)) { box.hidden = true; return; }
+        sum.textContent = money(price) + ' × ' + n;
+        amount.textContent = money(price * n);
+        box.hidden = false;
+      }
+      input.addEventListener('input', update);
+      input.addEventListener('change', update);
       update();
     });
   }
@@ -1284,6 +1317,7 @@
     initListingTypeFields();
     initDateRange();
     initRentTotal();
+    initSaleTotal();
     initAdminTabs();
     initAutoSubmit();
     initAuthArt();

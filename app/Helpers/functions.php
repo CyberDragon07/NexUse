@@ -641,3 +641,12 @@ function admin_icon(string $name, string $class = 'adm-icon'): string
          . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
          . ($paths[$name] ?? $paths['dashboard']) . '</svg>';
 }
+
+/**
+ * Whether a listing type can offer several of one item. Sales and donations
+ * can; a rental or a loan is one item with its own booking calendar.
+ */
+function has_quantity(string $listingType): bool
+{
+    return in_array($listingType, ['sell', 'donate'], true);
+}
